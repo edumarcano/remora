@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -344,6 +345,85 @@ class BenchPrepareTests(unittest.TestCase):
         self.assertEqual((bootstrap_dir / "SKILL.md").read_bytes(), skill_bytes)
         self.assertEqual((bootstrap_dir / "refs" / "note.txt").read_bytes(), ref_bytes)
         self.assertFalse(manifest_path.exists())
+
+    def test_eval_candidates_materialize_prepare_and_validate_against_real_checkout(self):
+        candidates_root = install.SOURCE_ROOT / "evals" / "candidates"
+        expected_candidates = {
+            "c1-adaptive-sizing": {
+                "skills/remora-implement-plan/SKILL.md",
+                "skills/remora-fix-regression/SKILL.md",
+            },
+            "c2-progress-handoff": {
+                "skills/remora-plan-change/SKILL.md",
+                "skills/remora-implement-plan/SKILL.md",
+            },
+            "c3-review-freshness": {
+                "skills/remora-implement-plan/SKILL.md",
+                "skills/remora-review-change/SKILL.md",
+            },
+        }
+        actual_entries = {entry.name for entry in candidates_root.iterdir()}
+        self.assertEqual(actual_entries, set(expected_candidates))
+
+        for slug, expected_files in expected_candidates.items():
+            candidate_dir = candidates_root / slug
+            with self.subTest(candidate=slug):
+                collected = bench_prepare._collect_safe_files(candidate_dir)
+                self.assertEqual(set(collected), expected_files)
+                for rel, data in collected.items():
+                    self.assertNotIn(b"\r\n", data, msg=f"Expected LF line endings in {slug}/{rel}")
+
+                mat_dir = self.root / "materialized" / slug
+                revision, materialized = bench_prepare.materialize_candidate_source(
+                    install.SOURCE_ROOT,
+                    candidate_dir,
+                    mat_dir,
+                )
+                src_revision, _ = install.source_inputs(materialized)
+                self.assertEqual(src_revision, revision)
+                payload_revision, payload = install.source_payload(materialized, profiles=["python"])
+                self.assertEqual(payload_revision, revision)
+                for rel in expected_files:
+                    self.assertEqual(payload[install.PAYLOAD[rel]], collected[rel])
+
+                arm = f"arm_c_{slug}"
+                prep_out = self.root / f"prepared-{slug}"
+                tasks = bench_prepare.prepare_benchmarks(
+                    output=prep_out,
+                    host="antigravity",
+                    arms=[arm],
+                    candidates=[candidate_dir],
+                    repeats=1,
+                    challenge_ids=["B01", "B04"],
+                    source_root=install.SOURCE_ROOT,
+                )
+                self.assertEqual([task["benchmark_id"] for task in tasks], ["B01", "B04"])
+
+                for task in tasks:
+                    self.assertEqual(task["arm"], arm)
+                    self.assertEqual(task["candidate_id"], slug)
+                    target = Path(task["target_dir"])
+                    cand_source = Path(task["candidate_source_dir"])
+                    install.validate(target, task["expected_manifest"])
+                    check = subprocess.run(
+                        [
+                            sys.executable,
+                            str(target / ".remora" / "helpers" / "install.py"),
+                            "--check",
+                            "--target",
+                            str(target),
+                            "--source",
+                            str(cand_source),
+                        ],
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(
+                        check.returncode,
+                        0,
+                        msg=f"{task['trial_id']} install.py --check failed: {check.stderr or check.stdout}",
+                    )
 
 
 class BenchRunTests(unittest.TestCase):
