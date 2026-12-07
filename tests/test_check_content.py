@@ -85,6 +85,24 @@ class ContentCheckTests(unittest.TestCase):
         self.write("evals/README.md", "[missing fixture](fixtures/F02/absent.md)\n")
         self.assertEqual(self.run_check()[0], 1)
 
+    def test_benchmark_subdirectories_and_candidates_are_excluded_while_benchmarks_readme_is_checked(self):
+        self.write("evals/benchmarks/B01/challenge.json", "{}\n")
+        self.write("evals/benchmarks/B01/README.md", "# B01\n")
+        self.write("evals/benchmarks/B01/workspace/README.md", "[deliberate](missing.md)\n")
+        self.write("evals/benchmarks/B01/hidden/notes.md", "[deliberate](missing.md)\n")
+        self.write("evals/benchmarks/B01/interrupted/notes.md", "[deliberate](missing.md)\n")
+        self.write("evals/candidates/c1/skills/remora-plan-change/SKILL.md", "[deliberate](missing.md)\n")
+        self.write(
+            "evals/benchmarks/README.md",
+            "[spec](B01/challenge.json)\n[notes](B01/README.md)\n",
+        )
+        self.assertEqual(self.run_check()[0], 0)
+
+        self.write("evals/benchmarks/README.md", "[broken](B01/absent.md)\n")
+        code, output = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn("evals/benchmarks/README.md:1: missing file target: B01/absent.md", output)
+
     def test_external_urls_and_heading_anchors_are_not_checked(self):
         self.write("README.md", "[web](https://invalid.example/no-page)\n"
                    "[email](mailto:nobody@example.invalid)\n[anchor](#missing)\n")

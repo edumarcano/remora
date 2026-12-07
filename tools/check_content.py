@@ -15,7 +15,8 @@ FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 def documents(root: Path) -> list[Path]:
     """Scan authored Markdown, never fixture payloads or arbitrary checkouts."""
     paths = [path for path in root.iterdir() if path.suffix == ".md"]
-    fixtures = root / "evals" / "fixtures"
+    excluded = {root / "evals" / "fixtures", root / "evals" / "candidates"}
+    benchmarks = root / "evals" / "benchmarks"
 
     def scan_error(error):
         raise error
@@ -25,8 +26,12 @@ def documents(root: Path) -> list[Path]:
         if not start.exists():
             continue
         for parent, children, files in os.walk(start, onerror=scan_error):
-            children[:] = [name for name in children if Path(parent) / name != fixtures]
-            paths.extend(Path(parent) / name for name in files if name.endswith(".md"))
+            parent_path = Path(parent)
+            if parent_path == benchmarks:
+                children[:] = []
+            else:
+                children[:] = [name for name in children if parent_path / name not in excluded]
+            paths.extend(parent_path / name for name in files if name.endswith(".md"))
     return sorted(paths)
 
 
