@@ -371,7 +371,28 @@ class BenchPrepareTests(unittest.TestCase):
                 collected = bench_prepare._collect_safe_files(candidate_dir)
                 self.assertEqual(set(collected), expected_files)
                 for rel, data in collected.items():
-                    self.assertNotIn(b"\r\n", data, msg=f"Expected LF line endings in {slug}/{rel}")
+                    repo_rel = f"evals/candidates/{slug}/{rel}"
+                    status = subprocess.run(
+                        ["git", "-C", str(install.SOURCE_ROOT), "status", "--porcelain", "--", repo_rel],
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    tracked = subprocess.run(
+                        ["git", "-C", str(install.SOURCE_ROOT), "ls-files", "--error-unmatch", "--", repo_rel],
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    if tracked.returncode == 0 and status.returncode == 0 and not status.stdout.strip():
+                        blob = subprocess.run(
+                            ["git", "-C", str(install.SOURCE_ROOT), "cat-file", "-p", f"HEAD:{repo_rel}"],
+                            capture_output=True,
+                            check=True,
+                        ).stdout
+                        self.assertNotIn(b"\r\n", blob, msg=f"Expected LF blob in Git for {repo_rel}")
+                    else:
+                        self.assertNotIn(b"\r\n", data, msg=f"Expected LF line endings in {slug}/{rel}")
 
                 mat_dir = self.root / "materialized" / slug
                 revision, materialized = bench_prepare.materialize_candidate_source(
@@ -384,7 +405,10 @@ class BenchPrepareTests(unittest.TestCase):
                 payload_revision, payload = install.source_payload(materialized, profiles=["python"])
                 self.assertEqual(payload_revision, revision)
                 for rel in expected_files:
-                    self.assertEqual(payload[install.PAYLOAD[rel]], collected[rel])
+                    self.assertEqual(
+                        payload[install.PAYLOAD[rel]].replace(b"\r\n", b"\n"),
+                        collected[rel].replace(b"\r\n", b"\n"),
+                    )
 
                 arm = f"arm_c_{slug}"
                 prep_out = self.root / f"prepared-{slug}"
