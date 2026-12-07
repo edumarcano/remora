@@ -14,7 +14,9 @@ host agent and project tools, without an independent runtime or API.
 ## Reconcile the request with the repository
 
 An approved plan or clear implementation request is sufficient; a separately saved
-plan is not mandatory. Establish outcome, boundaries, acceptance criteria, and actual
+plan is not mandatory. If an ephemeral plan file is supplied for handoff, treat it
+as read-only input rather than a deliverable to commit or flag as an unexpected
+untracked file. Establish outcome, boundaries, acceptance criteria, and actual
 Git/local state. Recheck supplied paths, APIs, requirements, and dependencies against
 current implementation. Preserve project decisions and unrelated changes. Surface
 material contradictions before affected edits; resolve ordinary details yourself
@@ -51,7 +53,9 @@ files, against requirements and acceptance criteria. Use the installed
 `.agents/skills/remora-review-change/SKILL.md` for its procedure: evaluate
 **Axis 1 (Spec Fulfillment)** and **Axis 2 (Standards & Anti-Slop)** independently.
 Treat demonstrated blocking defects (correctness, security, data-loss, or contract
-failures on either axis) as gates that must be corrected before handoff.
+failures on either axis) as gates that must be corrected before handoff. When
+requested, the final split-axis review may be delegated to a separate reviewer
+session or model rather than running inside the implementing session.
 Correct supported in-scope findings and recheck affected behavior.
 
 Finish with delivered behavior, actual checkpoint outcomes, artifact evidence,
