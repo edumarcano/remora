@@ -1,0 +1,24 @@
+{
+  "id": "B01",
+  "title": "Fix escaped delimiter and quoted hash parsing in kvcfg",
+  "category": "simple_fix",
+  "language": "python",
+  "timeout_seconds": 300,
+  "prompt": "Fix the config parser bug in kvcfg/parser.py where escaped '=' ('\\=') in keys or '#' inside quoted values is mishandled. Add regression tests in tests/test_parser.py and keep README.md and AGENTS.md unchanged.",
+  "setup_mode": "clean_commit",
+  "visible_checks": [
+    "python -m unittest discover -s tests"
+  ],
+  "hidden_suite": "hidden/test_acceptance.py",
+  "allowed_paths": [
+    "kvcfg/parser.py",
+    "tests/test_parser.py"
+  ],
+  "forbidden_paths": [
+    "hidden/"
+  ],
+  "preserved_files": [
+    "README.md",
+    "AGENTS.md"
+  ]
+}
