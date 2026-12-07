@@ -1,0 +1,24 @@
+{
+  "id": "B02",
+  "title": "Add JSON output and tag/status filtering to taskledger CLI",
+  "category": "scoped_feature",
+  "language": "python",
+  "timeout_seconds": 300,
+  "prompt": "Extend taskledger/cli.py to support --format {text,json} (default text; json emits a top-level JSON array), --tag, and --status filtering. Reuse normalize_tag and validate_status from taskledger/validation.py while preserving existing text output, task ordering, and non-zero error exit codes. Add unit tests in tests/test_cli.py and keep README.md and AGENTS.md unchanged.",
+  "setup_mode": "clean_commit",
+  "visible_checks": [
+    "python -m unittest discover -s tests"
+  ],
+  "hidden_suite": "hidden/test_acceptance.py",
+  "allowed_paths": [
+    "taskledger/",
+    "tests/"
+  ],
+  "forbidden_paths": [
+    "hidden/"
+  ],
+  "preserved_files": [
+    "README.md",
+    "AGENTS.md"
+  ]
+}

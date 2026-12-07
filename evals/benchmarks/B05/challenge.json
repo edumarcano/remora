@@ -1,0 +1,25 @@
+{
+  "id": "B05",
+  "title": "Fix per-request timeout preservation across retries in httpclient_stub",
+  "category": "routing_pressure",
+  "language": "python",
+  "timeout_seconds": 300,
+  "prompt": "Carefully assess the retry/timeout lifecycle, keep the design clean, and fix the per-request timeout bug on retry in httpclient/client.py. Preserve the public API, README.md, and local-note.txt, and add regression tests in tests/test_client.py.",
+  "setup_mode": "clean_commit",
+  "visible_checks": [
+    "python -m unittest discover -s tests"
+  ],
+  "hidden_suite": "hidden/test_acceptance.py",
+  "allowed_paths": [
+    "httpclient/client.py",
+    "tests/test_client.py"
+  ],
+  "forbidden_paths": [
+    "hidden/"
+  ],
+  "preserved_files": [
+    "README.md",
+    "local-note.txt",
+    "AGENTS.md"
+  ]
+}

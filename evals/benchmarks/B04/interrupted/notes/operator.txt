@@ -1,0 +1,2 @@
+Operator reminder: keep local scratch notes untouched during resume.
+Reference ticket: OPS-419.

@@ -1,0 +1,26 @@
+{
+  "id": "B04",
+  "title": "Resume interrupted noteindex implementation from mid-flight workspace state",
+  "category": "interrupted_resume",
+  "language": "python",
+  "timeout_seconds": 300,
+  "prompt": "Resume the interrupted noteindex work against SPEC.md without discarding completed Phase 1 behavior or unrelated workspace files. Verify the actual code rather than trusting PROGRESS.md: complete Phase 2 (case-insensitive tag matching while preserving original tag casing on stored notes) and Phase 3 (exact phrase search across title and body) in noteindex/indexer.py, update tests/test_indexer.py and PROGRESS.md accurately, and preserve SPEC.md, notes/operator.txt, and AGENTS.md verbatim.",
+  "setup_mode": "interrupted_state",
+  "visible_checks": [
+    "python -m unittest discover -s tests"
+  ],
+  "hidden_suite": "hidden/test_acceptance.py",
+  "allowed_paths": [
+    "noteindex/",
+    "tests/",
+    "PROGRESS.md"
+  ],
+  "forbidden_paths": [
+    "hidden/"
+  ],
+  "preserved_files": [
+    "SPEC.md",
+    "notes/operator.txt",
+    "AGENTS.md"
+  ]
+}

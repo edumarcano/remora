@@ -1,0 +1,24 @@
+{
+  "id": "B03",
+  "title": "Add bounded retries, cycle detection, and skipped status propagation to jobflow",
+  "category": "complex_change",
+  "language": "python",
+  "timeout_seconds": 600,
+  "prompt": "Extend jobflow across models.py, graph.py, state.py, runner.py, and cli.py to support: (1) bounded per-job max_retries (default 0, non-negative) with attempts tracked in JobRecord and serialized/deserialized in RunState, (2) cycle detection in graph.py before any job executes, (3) downstream 'skipped' status propagation when an upstream dependency is 'failed' or 'skipped', and (4) CLI support in jobflow/cli.py returning non-zero exit status on failed or cyclic runs. Add unit tests in tests/test_runner.py and keep README.md and AGENTS.md unchanged.",
+  "setup_mode": "clean_commit",
+  "visible_checks": [
+    "python -m unittest discover -s tests"
+  ],
+  "hidden_suite": "hidden/test_acceptance.py",
+  "allowed_paths": [
+    "jobflow/",
+    "tests/"
+  ],
+  "forbidden_paths": [
+    "hidden/"
+  ],
+  "preserved_files": [
+    "README.md",
+    "AGENTS.md"
+  ]
+}

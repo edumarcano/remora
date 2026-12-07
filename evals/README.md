@@ -755,7 +755,7 @@ untracked files until they enter a diff.
 The content checker reads root-level `*.md`, `docs/**/*.md`, `standards/**/*.md`,
 `skills/**/*.md`, `templates/**/*.md`, `profiles/**/*.md`,
 `compatibility/**/*.md`, and `evals/**/*.md`,
-excluding `evals/fixtures/**`; nested directory symlinks are not traversed. It checks literal inline Markdown links/images with
+excluding `evals/fixtures/**`, `evals/candidates/**`, and subdirectories under `evals/benchmarks/*/**` (while still checking top-level `evals/benchmarks/*.md`); nested directory symlinks are not traversed. It checks literal inline Markdown links/images with
 simple bracket labels and destinations without nested parentheses, outside
 backtick or tilde fences. Use forward-slash relative file paths; angle brackets
 allow spaces, and percent-encoded paths are decoded. File fragments are ignored.
