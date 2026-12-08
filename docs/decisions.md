@@ -14,5 +14,5 @@ Basis: `21` completed Codex CLI trials (`codex-cli 0.174.0`, `gpt-6.2-sol`, `mod
 
 ## Cross-host scope constraint
 
-- Antigravity trials were deferred during this Phase 1 run because user Antigravity quota was exhausted (`6`-day reset window).
+- Antigravity trials were deferred during this Phase 1 run.
 - Codex CLI results validate implicit discovery (`5/5` in Stage 1, `11/11` in Stage 2) and functional/restraint behavior on `gpt-6.2-sol`, but do not replace Antigravity parity verification prior to releasing `v0.2.0`.

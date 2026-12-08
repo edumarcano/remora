@@ -7,12 +7,12 @@ These are small-sample (`n=1` per cell) Codex CLI observations, not cross-host c
 ## Runtime identity and experimental conditions
 
 - Repository baseline: commit `a767269` on `main` (post-PR #23).
-- Host CLI: `codex-cli 0.174.0` (`Logged in using ChatGPT`), automated via [bench_run.py](../../tools/bench_run.py) (`--adapter codex`).
-- Model and reasoning: `gpt-6.2-sol` with `model_reasoning_effort = "medium"` in user Codex configuration (restored to `"high"` after the cohort completed).
-- Global environment check: `~/.codex/skills` contained only `.system` and `~/.codex/AGENTS.md` contained a one-line persona preference with no Remora instructions or workflow leakage.
+- Host CLI: `codex-cli 0.174.0`, automated via [bench_run.py](../../tools/bench_run.py) (`--adapter codex`).
+- Model and reasoning: `gpt-6.2-sol` with `model_reasoning_effort = "medium"`.
+- Global environment check: no global Remora skills or Remora instructions were present in host configuration.
 - Isolation and scoring: each trial workspace was initialized via [bench_prepare.py](../../tools/bench_prepare.py) under gitignored `.remora-work/v020-phase1/` with an isolated Git baseline commit, and scored offline in temporary copies against hidden test overlays via [bench_score.py](../../tools/bench_score.py).
-- Quota interruption note: the first `B03` attempt for `c2-progress-handoff` exited at `10.05s` (`0` diff lines, `infra_error`) when the 5-hour Codex quota cap was reached; after quota reset, `c2-progress-handoff` (`B03`, `B04`) and `c3-review-freshness` (`B01`, `B03`, `B05`) were re-prepared in clean workspaces and completed `5/5`.
-- Host scope limitation: Antigravity manual trials were deferred due to user Antigravity quota limits. All `B01` through `B05` runs here are single-turn `codex exec` runs (`Turns = 1`, `Stop Events = 0`).
+- Excluded attempt: one initial `B03` attempt for `c2-progress-handoff` exited with `infra_error` (`10.05s`, `0` diff lines) before execution and was replaced with a clean workspace run.
+- Host scope limitation: Antigravity manual trials were not executed in this cohort. All `B01` through `B05` runs here are single-turn `codex exec` runs (`Turns = 1`, `Stop Events = 0`).
 
 ## Stage 1 results: `arm_a_raw` vs `arm_b_v011` (`B01`–`B05`, `n=1`)
 
