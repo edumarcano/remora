@@ -713,6 +713,15 @@ local lifecycle, Codex comparison, dogfooding, and remaining verification gates.
 The [Cursor record](records/2026-10-23-cursor.md) records the completed smoke test
 and its limits. The omitted Cursor matrix is waived for this milestone.
 
+## v0.2.0 Phase 1 benchmark suite
+
+The [Phase 1 benchmark record](records/2026-12-07-v020-phase1-benchmark.md) and
+[material decisions](../docs/decisions.md) report the Codex CLI (`gpt-6.2-sol`, `medium`
+reasoning) baseline and single-delta candidate trials across `B01`–`B05`. Automated
+preparation, execution, and offline hidden scoring are implemented in
+[bench_prepare.py](../tools/bench_prepare.py), [bench_run.py](../tools/bench_run.py),
+and [bench_score.py](../tools/bench_score.py).
+
 ## Development checks
 
 ### Deterministic installation scenarios
