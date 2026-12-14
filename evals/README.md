@@ -717,10 +717,12 @@ and its limits. The omitted Cursor matrix is waived for this milestone.
 
 The [Phase 1 benchmark record](records/2026-12-07-v020-phase1-benchmark.md) and
 [material decisions](../docs/decisions.md) report the Codex CLI (`gpt-6.2-sol`, `medium`
-reasoning) baseline and single-delta candidate trials across `B01`–`B05`. Automated
-preparation, execution, and offline hidden scoring are implemented in
-[bench_prepare.py](../tools/bench_prepare.py), [bench_run.py](../tools/bench_run.py),
-and [bench_score.py](../tools/bench_score.py).
+reasoning) baseline and single-delta candidate trials across `B01`–`B05`. A combined
+`c1-c3-integrated` overlay also lives under `evals/candidates/` for replicated evaluation.
+Routine non-review replication runs narrow selection via `--challenge B01 B02 B03 B04`,
+while the suite retains `B05` for review-loop checks. [bench_prepare.py](../tools/bench_prepare.py),
+[bench_run.py](../tools/bench_run.py), and [bench_score.py](../tools/bench_score.py)
+implement automated preparation, execution, and offline hidden scoring.
 
 ## Development checks
 

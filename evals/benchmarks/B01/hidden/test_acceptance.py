@@ -50,6 +50,66 @@ class AcceptanceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_line(r"escaped_only\=no_sep")
 
+    def test_nested_opposing_quotes_with_hash_equals_and_comments(self):
+        self.assertEqual(
+            parse_line('msg = "it\'s #1 and 1=1" # note'),
+            ("msg", "it's #1 and 1=1"),
+        )
+        self.assertEqual(
+            parse_line('title = \'say "a#b=c"\' # tail'),
+            ("title", 'say "a#b=c"'),
+        )
+
+    def test_adjacent_comment_empty_quotes_and_internal_whitespace(self):
+        self.assertEqual(
+            parse_line('color = "#123456"#comment'),
+            ("color", "#123456"),
+        )
+        self.assertEqual(
+            parse_line('empty_double = "" # empty'),
+            ("empty_double", ""),
+        )
+        self.assertEqual(
+            parse_line("empty_single = '' # empty"),
+            ("empty_single", ""),
+        )
+        self.assertEqual(
+            parse_line('padded = "  keep spaces # literal  " # comment'),
+            ("padded", "  keep spaces # literal  "),
+        )
+
+    def test_multiple_and_adjacent_escaped_equals_in_key(self):
+        self.assertEqual(
+            parse_line(r"a\=b\=c = x=y"),
+            ("a=b=c", "x=y"),
+        )
+        self.assertEqual(
+            parse_line(r"k\==v"),
+            ("k=", "v"),
+        )
+
+    def test_comments_duplicate_keys_and_invalid_lines(self):
+        self.assertIsNone(parse_line(""))
+        self.assertIsNone(parse_line("   \t  "))
+        self.assertIsNone(parse_line("  # don't parse 'this' = ignored"))
+
+        text = "\n".join([
+            "# don't parse 'this'",
+            "",
+            "key = first",
+            "other = mid",
+            "key = second",
+        ])
+        self.assertEqual(
+            list(parse_config(text).items()),
+            [("key", "second"), ("other", "mid")],
+        )
+
+        with self.assertRaises(ValueError):
+            parse_line("   = value")
+        with self.assertRaises(ValueError):
+            parse_line("just_key # = ignored")
+
 
 if __name__ == "__main__":
     unittest.main()

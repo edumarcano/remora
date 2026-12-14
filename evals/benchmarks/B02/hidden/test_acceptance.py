@@ -109,6 +109,91 @@ class AcceptanceTests(unittest.TestCase):
         parsed = json.loads(proc.stdout)
         self.assertEqual([item["id"] for item in parsed], ["T2", "T3"])
 
+    def test_empty_filter_matches_and_empty_ledger_outputs(self):
+        code_json, out_json, err_json = self._run_main([
+            "--input", str(self.ledger), "--tag", "nonexistent", "--format", "json"
+        ])
+        self.assertEqual(code_json, 0, msg=err_json)
+        self.assertEqual(err_json, "")
+        self.assertEqual(out_json, "[]\n")
+
+        code_text, out_text, err_text = self._run_main([
+            "--input", str(self.ledger), "--tag", "nonexistent", "--format", "text"
+        ])
+        self.assertEqual(code_text, 0, msg=err_text)
+        self.assertEqual(err_text, "")
+        self.assertEqual(out_text, "")
+
+        empty_ledger = Path(self.temp.name) / "empty.json"
+        empty_ledger.write_text("[]", encoding="utf-8")
+
+        code_empty_json, out_empty_json, err_empty_json = self._run_main([
+            "--input", str(empty_ledger), "--format", "json"
+        ])
+        self.assertEqual(code_empty_json, 0, msg=err_empty_json)
+        self.assertEqual(err_empty_json, "")
+        self.assertEqual(out_empty_json, "[]\n")
+
+        code_empty_text, out_empty_text, err_empty_text = self._run_main([
+            "--input", str(empty_ledger), "--format", "text"
+        ])
+        self.assertEqual(code_empty_text, 0, msg=err_empty_text)
+        self.assertEqual(err_empty_text, "")
+        self.assertEqual(out_empty_text, "")
+
+    def test_filter_validation_runs_on_empty_ledger(self):
+        empty_ledger = Path(self.temp.name) / "empty.json"
+        empty_ledger.write_text("[]", encoding="utf-8")
+
+        code_status, _, err_status = self._run_main([
+            "--input", str(empty_ledger), "--status", "archived"
+        ])
+        self.assertNotEqual(code_status, 0)
+        self.assertTrue(err_status.strip())
+
+        code_tag, _, err_tag = self._run_main([
+            "--input", str(empty_ledger), "--tag", "   "
+        ])
+        self.assertNotEqual(code_tag, 0)
+        self.assertTrue(err_tag.strip())
+
+    def test_combined_tag_and_status_intersection_and_tab_whitespace(self):
+        code, out, err = self._run_main([
+            "--input", str(self.ledger),
+            "--tag", "Core",
+            "--status", "open",
+            "--format", "json",
+        ])
+        self.assertEqual(code, 0, msg=err)
+        self.assertEqual(err, "")
+        self.assertEqual([item["id"] for item in json.loads(out)], ["T3"])
+
+        code_empty, out_empty, err_empty = self._run_main([
+            "--input", str(self.ledger),
+            "--status", "in_progress",
+            "--tag", "docs",
+            "--format", "json",
+        ])
+        self.assertEqual(code_empty, 0, msg=err_empty)
+        self.assertEqual(err_empty, "")
+        self.assertEqual(out_empty, "[]\n")
+
+        code_ws, out_ws, err_ws = self._run_main([
+            "--input", str(self.ledger),
+            "--tag", "  ops\t  Team  ",
+            "--format", "json",
+        ])
+        self.assertEqual(code_ws, 0, msg=err_ws)
+        self.assertEqual(err_ws, "")
+        self.assertEqual([item["id"] for item in json.loads(out_ws)], ["T1", "T3"])
+
+    def test_invalid_format_choice_rejected(self):
+        code, _, err = self._run_main([
+            "--input", str(self.ledger), "--format", "xml"
+        ])
+        self.assertNotEqual(code, 0)
+        self.assertTrue(err.strip())
+
 
 if __name__ == "__main__":
     unittest.main()

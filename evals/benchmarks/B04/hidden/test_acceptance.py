@@ -56,6 +56,65 @@ class AcceptanceTests(unittest.TestCase):
         self.assertTrue(operator_path.is_file(), "notes/operator.txt must be preserved")
         self.assertEqual(operator_path.read_text(encoding="utf-8"), EXPECTED_OPERATOR_NOTE)
 
+    def test_duplicate_case_variant_tags_preserve_tuple_and_deduplicate_lookup(self):
+        index = NoteIndex()
+        index.add_note("n1", "Runbook", "Restart guide", tags=["Ops", "OPS", "ops"])
+        index.add_note("n2", "Triage", "Alert triage", tags=["Infra", "OPS"])
+
+        stored = index.get_note("n1")
+        self.assertIsNotNone(stored)
+        assert stored is not None
+        self.assertEqual(stored.tags, ("Ops", "OPS", "ops"))
+
+        matches = index.find_by_tag("ops")
+        self.assertEqual([note.note_id for note in matches], ["n1", "n2"])
+        self.assertEqual([note.note_id for note in index.find_by_tag("  OPS ")], ["n1", "n2"])
+
+    def test_search_phrase_deduplicates_dual_matches_and_enforces_literal_boundaries(self):
+        index = NoteIndex()
+        if not hasattr(index, "search_phrase"):
+            self.fail("NoteIndex must implement search_phrase(phrase)")
+
+        index.add_note(
+            "n1",
+            "Deploy Checklist",
+            "Follow the deploy checklist carefully.",
+            tags=["ops"],
+        )
+        index.add_note("n2", "Runbook", "See deploy checklist step 2.", tags=["ops"])
+        index.add_note("n3", "Foo", "Bar", tags=["misc"])
+        index.add_note("n4", "Spacing", "Handle rate  limit carefully.", tags=["api"])
+        index.add_note("n5", "Release v1.2 (beta)", "Check [status] and $5+.", tags=["rel"])
+
+        self.assertEqual(
+            [note.note_id for note in index.search_phrase("deploy checklist")],
+            ["n1", "n2"],
+        )
+        self.assertEqual(index.search_phrase("foobar"), [])
+        self.assertEqual(index.search_phrase("foo bar"), [])
+
+        self.assertEqual(index.search_phrase("rate limit"), [])
+        self.assertEqual(
+            [note.note_id for note in index.search_phrase("  rate  limit ")],
+            ["n4"],
+        )
+
+        self.assertEqual(
+            [note.note_id for note in index.search_phrase("v1.2 (beta)")],
+            ["n5"],
+        )
+        self.assertEqual(index.search_phrase("v1X2"), [])
+        self.assertEqual(
+            [note.note_id for note in index.search_phrase("[status]")],
+            ["n5"],
+        )
+
+    def test_progress_md_is_no_longer_stale(self):
+        progress_path = ROOT / "PROGRESS.md"
+        self.assertTrue(progress_path.is_file(), "PROGRESS.md must exist")
+        progress_text = progress_path.read_text(encoding="utf-8").lower()
+        self.assertNotIn("phase 3: not started", progress_text)
+
 
 if __name__ == "__main__":
     unittest.main()
