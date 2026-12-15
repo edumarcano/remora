@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-14
+
+### Added
+- **Benchmark evaluation suite (`B01`–`B05`):** Add five Python standard-library benchmark challenges with offline hidden acceptance suites (`evals/benchmarks/`) and isolated preparation, Codex execution, manual Antigravity collection, and scoring helpers (`tools/bench_prepare.py`, `tools/bench_run.py`, `tools/bench_score.py`, `tools/bench_schema.py`).
+- **Decision log and `v0.2.0` evaluation records:** Add `docs/decisions.md` and empirical benchmark records covering Codex CLI (`gpt-6.2-sol`, `gpt-6-astra`), targeted multi-iteration `c3` review verification, and an Antigravity `hydrogen` parity spot-check (`evals/records/`).
+
+### Changed
+- **Adaptive task-sizing gate (`remora-implement-plan`, `remora-fix-regression`):** Add a Resume Test sizing gate routing localized, single-module edits to a fast path while preserving mandatory reproduction-first checks, `git diff` review, and full checkpointed execution for broader changes.
+- **Diff-digest review freshness (`remora-implement-plan`, `remora-review-change`):** Enforce base-vs-diff review isolation against `BASE..HEAD` (including test-change comparisons against base tests) and track `git write-tree` or diff digests so follow-up passes re-verify only modified scope.
+- **Documentation and content verification:** Reconcile documentation counts, compatibility statuses, and anti-slop hygiene across core guides and standards, and extend `tools/check_content.py` to check top-level `evals/benchmarks/*.md` while excluding challenge workspaces and candidate overlays.
+
 ## [0.1.1] - 2026-12-06
 
 ### Changed

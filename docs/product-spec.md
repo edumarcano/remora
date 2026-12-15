@@ -17,7 +17,7 @@ This document defines what Remora should do, how its components fit together, an
 
 The agreed direction is **agent-native, skill-first, portable, project-aware, and maintenance-oriented**. File layouts, skill names, helper implementation choices, and evaluation thresholds below are proposed design decisions for this specification, not previously measured results.
 
-**Product definition:** Remora is a portable engineering harness that gives existing coding agents reusable development and maintenance workflows, helps establish project-specific guidance, and makes the evidence behind their work easier to inspect.
+**Product definition:** Remora is a portable, skill-first engineering workflow and standards kit that gives existing coding agents reusable development and maintenance workflows, helps establish project-specific guidance, and makes the evidence behind their work easier to inspect.
 
 Remora does not supply the coding agent. It supplies a versioned set of instructions, skills, references, and small supporting utilities that the user's existing agent executes.
 
@@ -263,7 +263,7 @@ Conversational brainstorming is not a durable decision. Only explicit current au
 remora/
 |-- AGENTS.md                    # Instructions for developing Remora itself
 |-- README.md                    # Purpose, first use, supported scope
-|-- LICENSE                      # Selected before public release
+|-- LICENSE                      # MIT License
 |-- skills/
 |   |-- remora-bootstrap/
 |   |-- remora-plan-change/

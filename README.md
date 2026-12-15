@@ -1,10 +1,10 @@
 # Remora
 
-Remora is a portable, agent-native engineering harness for AI-assisted software
+Remora is a portable, skill-first engineering workflow and standards kit for AI-assisted software
 development. It equips existing coding agents with deterministic engineering standards,
 disciplined development workflows, and verifiable lifecycle tooling.
 
-Remora targets **Codex**, **Cursor**, and **Antigravity** without requiring background daemons,
+Remora targets **Codex**, **Cursor** (now Grok Build), and **Antigravity** without requiring background daemons,
 external model proxies, or third-party package dependencies.
 
 > **The Remora Metaphor:** In nature, a remora is a small fish that attaches to a larger marine host in a mutualistic relationship, traveling alongside it and keeping it clean without impeding its movement. Remora takes this exact approach: it attaches directly to your existing AI coding agent (Codex, Cursor, or Antigravity) without introducing an independent daemon or heavy runtime, riding along to keep the codebase disciplined, verified, and grounded.
@@ -16,7 +16,7 @@ external model proxies, or third-party package dependencies.
 - **Host-native execution:** Remora runs entirely inside the host agent via standard skill discovery (`.agents/skills/`). It introduces no background services, local servers, or network daemons.
 - **Zero runtime dependencies:** Helpers require only Python 3.11+ and the Python standard library.
 - **Zero external model routing:** Reasoning belongs exclusively to the host environment's agent. Remora does not make direct LLM API calls, manage API credentials, or route model traffic.
-- **Deterministic safety & provenance:** Installations use committed Git objects, cryptographic SHA-256 manifests, atomic previews, and mandatory before-image backups.
+- **Deterministic safety & provenance:** Installations use committed Git objects, cryptographic SHA-256 manifests, read-only previews, plan digests, and mandatory before-image backups on lifecycle changes.
 - **Evidence-based workflows:** Workflows enforce reproduction-first defect repairs, consequence-based split-axis code reviews, artifact proof, and anti-slop documentation standards.
 - **Preservation of project ownership:** Target instructions (`AGENTS.md`), project specifications, tests, and custom skills remain project-owned. Remora never overwrites unmanaged files.
 
@@ -43,13 +43,13 @@ Remora installs ten specialist workflows under `.agents/skills/`:
 
 ## Host Compatibility
 
-Remora is validated across three primary AI coding environments:
+Remora targets three primary AI coding environments (see recorded surface scope below):
 
-| Host Environment | Surface | Discovery Root | Status |
+| Host Environment | Surface | Discovery Root | Recorded Status |
 | :--- | :--- | :--- | :--- |
-| **OpenAI Codex** | Codex CLI | `.agents/skills/` | Verified |
-| **Cursor** | Agents Window / Composer | `.agents/skills/` | Verified |
-| **Google Antigravity** | Standalone Desktop App | `.agents/skills/` | Verified |
+| **OpenAI Codex** | Codex CLI | `.agents/skills/` | Verified (M5 cohort + v0.2.0 benchmarks) |
+| **Google Antigravity** | Standalone Desktop App | `.agents/skills/` | Verified (M5 cohort + v0.2.0 parity spot-check) |
+| **Cursor** (now Grok Build) | Agents Window / Composer | `.agents/skills/` | Smoke-tested (M5 discovery + read-only audit) |
 
 See the [host compatibility guide](compatibility/README.md) for surface notes and empirical test records.
 
@@ -79,9 +79,12 @@ python helpers/install.py --target "<project-root>" --environment antigravity
 python helpers/install.py --target "<project-root>" --environment antigravity --apply
 ```
 
-Flags:
-- `--environment`: Target host family (`codex`, `cursor`, `antigravity`). Repeat for multiple hosts.
-- `--profile`: Optional language or architectural guidance (`python`, `typescript`, `local`, `web`). Default is no profile.
+| Flag | Purpose |
+| :--- | :--- |
+| `--target` | Target repository root directory. |
+| `--environment` | Target host family (`codex`, `cursor`, `antigravity`). Repeat for multiple hosts. |
+| `--profile` | Optional guidance (`python`, `typescript`, `local`, `web`). Default is none. |
+| `--apply` | Execute the previewed installation (omitting `--apply` keeps preview read-only). |
 
 ### 3. Verify Installation Integrity
 
@@ -135,7 +138,7 @@ Run the validation suite locally with Python 3.11+:
 # Validate local Markdown file links
 python tools/check_content.py
 
-# Execute deterministic test suite (60 tests across real Git checkouts)
+# Execute deterministic test suite (95 tests across installer, lifecycle, content, and benchmark suites)
 python -m unittest discover -s tests
 
 # Verify Git formatting and whitespace

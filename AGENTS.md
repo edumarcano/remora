@@ -2,7 +2,7 @@
 
 ## Project
 
-Remora is a portable, agent-native engineering harness for AI-assisted software development.
+Remora is a portable, skill-first engineering workflow and standards kit for AI-assisted software development.
 
 `docs/product-spec.md` defines the intended product behavior, architecture, scope, and development milestones. Consult it when planning or implementing changes.
 
@@ -48,7 +48,7 @@ Remora workflows are installed under `.agents/skills/` (such as `remora-plan-cha
 Run from the repository root with Python 3.11+:
 
 - `python tools/check_content.py` checks the documented subset of local Markdown file links. It excludes fixture payloads and does not validate anchors, external URLs, or semantic claims. See `evals/README.md` for its exact scope.
-- `python -m unittest discover -s tests` verifies the content checker and installation helper using isolated temporary files and repositories.
+- `python -m unittest discover -s tests` verifies the content checker, installation and lifecycle helpers, and benchmark preparation, schema, runner, and scoring tools using isolated temporary files and repositories.
 - `python .remora/helpers/install.py --check --target .` verifies local self-hosting manifest and hash consistency. Add `--source .` to verify against pinned repository sources.
 - `git diff --check` checks working changes; also run `git diff --check <base>...HEAD` with the actual PR base to cover committed changes.
 

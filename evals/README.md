@@ -713,16 +713,19 @@ local lifecycle, Codex comparison, dogfooding, and remaining verification gates.
 The [Cursor record](records/2026-10-23-cursor.md) records the completed smoke test
 and its limits. The omitted Cursor matrix is waived for this milestone.
 
-## v0.2.0 Phase 1 benchmark suite
+## v0.2.0 benchmark suite
 
-The [Phase 1 benchmark record](records/2026-12-07-v020-phase1-benchmark.md) and
-[material decisions](../docs/decisions.md) report the Codex CLI (`gpt-6.2-sol`, `medium`
-reasoning) baseline and single-delta candidate trials across `B01`–`B05`. A combined
-`c1-c3-integrated` overlay also lives under `evals/candidates/` for replicated evaluation.
+The `v0.2.0` evaluation records compare unassisted execution (`arm_a_raw`), Remora
+`v0.1.1` (`arm_b_v011`), and candidate overlays across Python benchmarks `B01`–`B05`
+using [bench_prepare.py](../tools/bench_prepare.py), [bench_run.py](../tools/bench_run.py),
+and [bench_score.py](../tools/bench_score.py):
+
+- [Phase 1 record](records/2026-12-07-v020-phase1-benchmark.md): Codex CLI (`gpt-6.2-sol`, `medium`) baseline and single-delta trials across `B01`–`B05`.
+- [Phase 1b record](records/2026-12-14-v020-phase1b-benchmark.md): Replicated Codex CLI (`gpt-6-astra`, `medium`, `n=2`) trials on hardened `B01`–`B04`, targeted two-iteration `c3` review-freshness checks, and the Antigravity `hydrogen (medium)` parity spot-check (`B01`, `B02`).
+- [Material decisions](../docs/decisions.md): Phase 2 promotion of `c1-adaptive-sizing` and `c3-review-freshness` into shipped `skills/`, with `c2-progress-handoff` deferred under `evals/candidates/c2-progress-handoff/`.
+
 Routine non-review replication runs narrow selection via `--challenge B01 B02 B03 B04`,
-while the suite retains `B05` for review-loop checks. [bench_prepare.py](../tools/bench_prepare.py),
-[bench_run.py](../tools/bench_run.py), and [bench_score.py](../tools/bench_score.py)
-implement automated preparation, execution, and offline hidden scoring.
+while the suite retains `B05` for review-loop checks.
 
 ## Development checks
 
@@ -745,8 +748,11 @@ These are deterministic helper tests, not native bootstrap trials, semantic
 F01/F02 rubric passes, or cross-host compatibility evidence. F01/F02 prompts and
 scoring above assess the agent bootstrap workflow separately. Run the existing
 Windows/Linux CI matrix before claiming results on both platforms. The initial
-distribution for these checks is a trusted source checkout; the new lifecycle and package tests cover explicit operational updates/removal
-and retained before-images; public release preparation remains separate.
+distribution for these checks is a trusted source checkout; additional test modules cover
+packaging and lifecycle operations (`test_lifecycle.py`), Markdown link validation
+(`test_check_content.py`), and the `v0.2.0` benchmark suite (`test_benchmarks.py`,
+`test_bench_schema.py`, `test_bench_runner.py`, `test_bench_score.py`). Public release
+preparation remains separate.
 
 ### Commands and content-check scope
 
