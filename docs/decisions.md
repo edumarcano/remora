@@ -23,5 +23,6 @@ Basis: `24` replicated Codex CLI trials (`codex-cli 0.177.4`, `gpt-6-astra`, `mo
 
 ## Cross-host scope constraint
 
-- Antigravity manual trials (`B04` interactive `c2-progress-handoff` and cross-host parity spot-checks) were skipped in both Phase 1 and Phase 1b.
-- Codex CLI results validate implicit discovery (`5/5` in Stage 1, `11/11` in Stage 2, `16/16` in Phase 1b) and functional/restraint behavior on `gpt-6.2-sol` and `gpt-6-astra`, but do not replace Antigravity parity verification prior to releasing `v0.2.0`.
+- A two-session Antigravity Hydrogen (`medium`) parity spot-check on `B01` and `B02` (`main` at `fa2115e`) passed `2/2` cleanly with `implicit` skill discovery (`43s` and `36s`; see [Phase 1b record](../evals/records/2026-12-14-v020-phase1b-benchmark.md#antigravity-hydrogen-parity-spot-check)).
+- Interactive multi-turn `B04` (`c2-progress-handoff`) and full-cohort Antigravity coverage remain deferred.
+- Codex CLI results validate implicit discovery (`5/5` in Stage 1, `11/11` in Stage 2, `16/16` in Phase 1b) and functional/restraint behavior on `gpt-6.2-sol` and `gpt-6-astra`.
