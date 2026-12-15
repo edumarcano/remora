@@ -721,7 +721,7 @@ using [bench_prepare.py](../tools/bench_prepare.py), [bench_run.py](../tools/ben
 and [bench_score.py](../tools/bench_score.py):
 
 - [Phase 1 record](records/2026-12-07-v020-phase1-benchmark.md): Codex CLI (`gpt-6.2-sol`, `medium`) baseline and single-delta trials across `B01`–`B05`.
-- [Phase 1b record](records/2026-12-14-v020-phase1b-benchmark.md): Replicated Codex CLI (`gpt-6-astra`, `medium`, `n=2`) trials on hardened `B01`–`B04`, targeted two-iteration `c3` review-freshness checks, and the Antigravity `hydrogen (medium)` parity spot-check (`B01`, `B02`).
+- [Phase 1b record](records/2026-12-14-v020-phase1b-benchmark.md): Replicated Codex CLI (`gpt-6-astra`, `medium`, `n=2`) trials on hardened `B01`–`B04`, targeted two-iteration `c3` review-freshness checks, and the Antigravity `gemini-4-hydrogen (medium)` parity spot-check (`B01`, `B02`).
 - [Material decisions](../docs/decisions.md): Phase 2 promotion of `c1-adaptive-sizing` and `c3-review-freshness` into shipped `skills/`, with `c2-progress-handoff` deferred under `evals/candidates/c2-progress-handoff/`.
 
 Routine non-review replication runs narrow selection via `--challenge B01 B02 B03 B04`,
