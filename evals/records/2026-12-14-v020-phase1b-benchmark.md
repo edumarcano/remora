@@ -11,7 +11,7 @@ The [evaluation guide](../README.md) defines preparation and scoring scope, and 
 - Model and reasoning: `gpt-6-astra` with `model_reasoning_effort = "medium"`.
 - Isolation and scoring: `24` trials (`B01`–`B04` × 3 arms × `repeats=2`) prepared via [bench_prepare.py](../../tools/bench_prepare.py) under gitignored `.remora-work/v020-phase1b/` and scored offline against hardened hidden suites via [bench_score.py](../../tools/bench_score.py).
 - Excluded attempt: one initial `B02__arm_c_c1-c3-integrated__r02` attempt exited with `infra_error` (`17.92s`, `0` diff lines) upon hitting the workspace spend cap; after quota reset, its result directory was cleared and all remaining trials completed cleanly.
-- Host scope limitation: manual Antigravity Hydrogen sessions (`B04` multi-turn `c2-progress-handoff` and cross-host parity spot-checks) were skipped to keep benchmark verification automated.
+- Host scope limitation: interactive `B04` multi-turn `c2-progress-handoff` sessions were skipped in this cycle; cross-host Antigravity parity was spot-checked on `B01` and `B02` against `main` (`fa2115e`).
 
 ## Replicated Codex results (`B01`–`B04`, `n=2` per cell, `24` trials)
 
@@ -52,3 +52,14 @@ Verified the two multi-iteration review behaviors not isolated by single-shot `B
 
 1. **Iteration 1 (`git diff HEAD` SHA-256 `8885cb41...`):** Separate read-only reviewer caught both (a) an off-by-one defect (`clamp_upper(10, 10) -> 9`) on **Axis 1** and (b) a weakened `assertIsNotNone` plus deleted above-limit assertion compared against `HEAD` and `.remora/standards/testing.md` on **Axis 2**, returning **Blocked**.
 2. **Iteration 2 (`git diff HEAD` SHA-256 `1e9addcb...`):** After fixing both blocking defects and adding an unrelated comment in a second file, the follow-up review detected the changed digest, re-verified only the modified scope without re-auditing the repository, flagged the unrelated comment as non-blocking advisory, and upgraded to **Approved with observations**.
+
+## Antigravity Hydrogen parity spot-check
+
+Spot-checked shipped `v0.2.0` skills (`main` at `fa2115e`) in isolated out-of-repo workspaces using `hydrogen (medium)` (`1` turn each, scored offline via [bench_score.py](../../tools/bench_score.py)):
+
+| Benchmark | Passed / Clean | Wall (s) | Diff lines (+add/-del) | Extra `.md` | Discovery |
+| :--- | :---: | ---: | :---: | :---: | :--- |
+| `B01` (`remora-fix-regression`) | 1/1 / 1/1 | 43 | 71 (+67/-4) | 0 | `implicit` |
+| `B02` (`remora-implement-plan`) | 1/1 / 1/1 | 36 | 124 (+121/-3) | 0 | `implicit` |
+
+Both sessions discovered `.agents/skills/` implicitly via `AGENTS.md`, preserved LF line endings cleanly (`raw == logical`), passed the hardened hidden suites without unauthorized edits, and completed faster than Codex `gpt-6-astra` (`medium`) medians (`43s` vs `53.60s` on `B01`; `36s` vs `81.16s` on `B02`).
