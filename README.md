@@ -4,7 +4,7 @@ Remora is a portable, skill-first engineering workflow and standards kit for AI-
 development. It equips existing coding agents with deterministic engineering standards,
 disciplined development workflows, and verifiable lifecycle tooling.
 
-Remora targets **Codex**, **Cursor**, and **Antigravity** without requiring background daemons,
+Remora targets **Codex**, **Cursor** (now Grok Build), and **Antigravity** without requiring background daemons,
 external model proxies, or third-party package dependencies.
 
 > **The Remora Metaphor:** In nature, a remora is a small fish that attaches to a larger marine host in a mutualistic relationship, traveling alongside it and keeping it clean without impeding its movement. Remora takes this exact approach: it attaches directly to your existing AI coding agent (Codex, Cursor, or Antigravity) without introducing an independent daemon or heavy runtime, riding along to keep the codebase disciplined, verified, and grounded.
@@ -49,7 +49,7 @@ Remora targets three primary AI coding environments (see recorded surface scope 
 | :--- | :--- | :--- | :--- |
 | **OpenAI Codex** | Codex CLI | `.agents/skills/` | Verified (M5 cohort + v0.2.0 benchmarks) |
 | **Google Antigravity** | Standalone Desktop App | `.agents/skills/` | Verified (M5 cohort + v0.2.0 parity spot-check) |
-| **Cursor** | Agents Window / Composer | `.agents/skills/` | Smoke-tested (M5 discovery + read-only audit) |
+| **Cursor** (now Grok Build) | Agents Window / Composer | `.agents/skills/` | Smoke-tested (M5 discovery + read-only audit) |
 
 See the [host compatibility guide](compatibility/README.md) for surface notes and empirical test records.
 
