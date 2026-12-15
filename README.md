@@ -1,6 +1,6 @@
 # Remora
 
-Remora is a portable, agent-native engineering harness for AI-assisted software
+Remora is a portable, skill-first engineering workflow and standards kit for AI-assisted software
 development. It equips existing coding agents with deterministic engineering standards,
 disciplined development workflows, and verifiable lifecycle tooling.
 

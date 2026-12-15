@@ -2,7 +2,7 @@
 
 ## Project
 
-Remora is a portable, agent-native engineering harness for AI-assisted software development.
+Remora is a portable, skill-first engineering workflow and standards kit for AI-assisted software development.
 
 `docs/product-spec.md` defines the intended product behavior, architecture, scope, and development milestones. Consult it when planning or implementing changes.
 
