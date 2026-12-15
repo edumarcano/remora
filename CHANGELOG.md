@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Benchmark evaluation suite (`B01`–`B05`):** Add five Python standard-library benchmark challenges with offline hidden acceptance suites (`evals/benchmarks/`) and isolated preparation, Codex execution, manual Antigravity collection, and scoring helpers (`tools/bench_prepare.py`, `tools/bench_run.py`, `tools/bench_score.py`, `tools/bench_schema.py`).
-- **Decision log and `v0.2.0` evaluation records:** Add `docs/decisions.md` and empirical benchmark records covering Codex CLI (`gpt-6.2-sol`, `gpt-6-astra`), targeted multi-iteration `c3` review verification, and an Antigravity `hydrogen` parity spot-check (`evals/records/`).
+- **Decision log and `v0.2.0` evaluation records:** Add `docs/decisions.md` and empirical benchmark records covering Codex CLI (`gpt-6.2-sol`, `gpt-6-astra`), targeted multi-iteration `c3` review verification, and an Antigravity `gemini-4-hydrogen` parity spot-check (`evals/records/`).
 
 ### Changed
 - **Adaptive task-sizing gate (`remora-implement-plan`, `remora-fix-regression`):** Add a Resume Test sizing gate routing localized, single-module edits to a fast path while preserving mandatory reproduction-first checks, `git diff` review, and full checkpointed execution for broader changes.

@@ -53,9 +53,9 @@ Verified the two multi-iteration review behaviors not isolated by single-shot `B
 1. **Iteration 1 (`git diff HEAD` SHA-256 `8885cb41...`):** Separate read-only reviewer caught both (a) an off-by-one defect (`clamp_upper(10, 10) -> 9`) on **Axis 1** and (b) a weakened `assertIsNotNone` plus deleted above-limit assertion compared against `HEAD` and `.remora/standards/testing.md` on **Axis 2**, returning **Blocked**.
 2. **Iteration 2 (`git diff HEAD` SHA-256 `1e9addcb...`):** After fixing both blocking defects and adding an unrelated comment in a second file, the follow-up review detected the changed digest, re-verified only the modified scope without re-auditing the repository, flagged the unrelated comment as non-blocking advisory, and upgraded to **Approved with observations**.
 
-## Antigravity Hydrogen parity spot-check
+## Antigravity `gemini-4-hydrogen` parity spot-check
 
-Spot-checked shipped `v0.2.0` skills (`main` at `fa2115e`) in isolated out-of-repo workspaces using `hydrogen (medium)` (`1` turn each, scored offline via [bench_score.py](../../tools/bench_score.py)):
+Spot-checked shipped `v0.2.0` skills (`main` at `fa2115e`) in isolated out-of-repo workspaces using `gemini-4-hydrogen (medium)` (`1` turn each, scored offline via [bench_score.py](../../tools/bench_score.py)):
 
 | Benchmark | Passed / Clean | Wall (s) | Diff lines (+add/-del) | Extra `.md` | Discovery |
 | :--- | :---: | ---: | :---: | :---: | :--- |
