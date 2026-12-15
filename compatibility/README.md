@@ -32,7 +32,12 @@ Recorded Milestone 5 coverage:
 
 Results apply to the recorded builds and runtime pins. Other surfaces, remote use
 and implicit triggering are outside this coverage. Cursor's remaining trials were
-waived for Milestone 5; broader workflow behavior was not measured.
+waived for Milestone 5; broader workflow behavior was not measured. Post-Milestone 5
+`v0.2.0` benchmarks ([Phase 1](../evals/records/2026-12-07-v020-phase1-benchmark.md),
+[Phase 1b](../evals/records/2026-12-14-v020-phase1b-benchmark.md)) add implicit-discovery
+and functional runs on Codex CLI (`gpt-6.2-sol`, `gpt-6-astra`) plus a two-session
+Antigravity `hydrogen` parity spot-check (`B01`, `B02`); Cursor and full-cohort
+Antigravity `v0.2.0` coverage remain unmeasured.
 
 Use one project installation recording all three requested families before the
 host-switch trial. Snapshot managed bytes and project guidance, then use fresh

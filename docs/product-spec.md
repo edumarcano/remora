@@ -263,7 +263,7 @@ Conversational brainstorming is not a durable decision. Only explicit current au
 remora/
 |-- AGENTS.md                    # Instructions for developing Remora itself
 |-- README.md                    # Purpose, first use, supported scope
-|-- LICENSE                      # Selected before public release
+|-- LICENSE                      # MIT License
 |-- skills/
 |   |-- remora-bootstrap/
 |   |-- remora-plan-change/
