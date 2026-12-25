@@ -2,8 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [0.3.0] - 2026-12-25
+
+### Added
+- **Optional PR model attribution (`remora-prepare-pr`):** Add an optional one-line `Models: <role> (<host> / <model>), ...` footer for explicitly known runtime, delegation, or user-supplied roles while preserving prior entries on updates and omitting unknown roles.
+- **Antigravity CLI benchmark adapter (`tools/bench_run.py`):** Add `--adapter agy` with `agy 1.6.4` `stream-json` parsing for isolated trials, separate non-cached `input` and `cached_input` token accounting, step/command tracking, and implicit skill-discovery verification.
+- **Harder benchmark and audit fixtures (`B06`, `B07`, `F14`):** Add `B06` (tiered discounts/tax with module-boundary and legacy dead-code traps), `B07` (stateful workflow transitions with isolated mutant-probe test grading), `F14` (harness determinism-ratchet and rule-retirement fixture), and `logical_diff_lines` scoring in `tools/bench_score.py`.
+- **`v0.3.0` evaluation records and candidate overlays:** Add `evals/candidates/c4-lean-standards/`, `evals/candidates/c5-determinism-ratchet/`, `evals/records/2026-12-25-v030-agy-trials.md`, and disposition entries in `docs/decisions.md` (recording `c4-lean-standards` dropped and `c5-determinism-ratchet` promoted).
+
+### Changed
+- **Determinism-ratchet workflows (`remora-audit-harness`, `remora-remediate-project`, `remora-review-change`, `remora-audit-tests`, `standards/testing.md`):** Shift harness retrospectives to an L1-to-L7 determinism ladder with prose rule retirement, add dead-code/unused-export, import-boundary, and AST codemod hygiene to remediation, flag workaround comments and unexplained suppressions as non-blocking unless masking a demonstrated defect in review (with optional L1-to-L6 graduation observations), and add a verification-pattern table and repo-owned CLI/feature-map guidance to testing standards.
+- **Benchmark baseline label and summaries (`tools/bench_schema.py`, `tools/bench_prepare.py`, `tools/bench_score.py`):** Rename baseline arm `arm_b_v011` to `arm_b_current` (legacy `arm_b_v011` is now rejected by schema validation) and display benchmark titles in `bench_score.py` summaries.
+- **Editorial, spec, and self-host alignment:** Replace the fixed banned-word list in `standards/documentation.md` with a concise filler/promotional-prose rule, update `docs/product-spec.md` section 8.1 to match `remora-prepare-release` editing `CHANGELOG.md` directly in the working tree, and align repository `AGENTS.md` standard reads with conditional `c1-adaptive-sizing` guidance.
 
 ## [0.2.0] - 2026-12-14
 
