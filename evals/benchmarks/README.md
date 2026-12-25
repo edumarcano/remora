@@ -45,7 +45,7 @@ Run prepared trials from `tasks.json` via `tools/bench_run.py`:
 
 ```text
 python tools/bench_run.py --tasks <tasks.json> --results <results_dir> --adapter codex
-python tools/bench_run.py --tasks <tasks.json> --results <results_dir> --adapter agy --model gemini-helium
+python tools/bench_run.py --tasks <tasks.json> --results <results_dir> --adapter agy --model gemini-helium-medium
 ```
 
-`--adapter agy` invokes `agy -p ... --output-format stream-json --no-server --print-timeout <N>s` inside each isolated trial directory and blocks `arm_a_raw` if `remora-bootstrap` is present in `~/.gemini/antigravity-cli/skills/`, `~/.gemini/skills/`, or `~/.agents/skills/`. Optional flags include `--effort`, `--agy-bin`, `--agy-mode`, `--no-sandbox`, and `--dangerously-skip-permissions`. Nested `stream-json` tool/command field parsing remains conservative until calibrated against a real post-login smoke capture.
+`--adapter agy` invokes `agy -p ... --output-format stream-json --no-server --print-timeout <N>s` inside each isolated trial directory and blocks `arm_a_raw` if `remora-bootstrap` is present in `~/.gemini/antigravity-cli/skills/`, `~/.gemini/skills/`, or `~/.agents/skills/`. Optional flags include `--effort`, `--agy-bin`, `--agy-mode`, `--no-sandbox`, and `--dangerously-skip-permissions`. `parse_agy_events()` is calibrated against real `agy 1.6.4` NDJSON output (authoritative `result.usage` with `step_update.usage` fallback, deduplicated `run_command` completion counting, and exit-code extraction from `tool_info.output`).
