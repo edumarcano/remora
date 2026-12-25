@@ -23,6 +23,11 @@ from tools import prepare_trials
 
 
 DEFAULT_ANTIGRAVITY_SKILLS_DIR = Path.home() / ".gemini" / "config" / "skills"
+DEFAULT_AGY_CLI_PERSONAL_SKILL_DIRS = (
+    Path.home() / ".gemini" / "antigravity-cli" / "skills",
+    Path.home() / ".gemini" / "skills",
+    Path.home() / ".agents" / "skills",
+)
 DEFAULT_CODEX_SKILLS_DIR = Path.home() / ".agents" / "skills"
 _MANAGED_TOP_DIRS = frozenset({".remora", ".agents"})
 
@@ -33,8 +38,10 @@ _TOKEN_KEY_MAP = {
     "output_tokens": "output",
     "cached_input": "cached_input",
     "cached_input_tokens": "cached_input",
+    "cache_read_tokens": "cached_input",
     "reasoning_output": "reasoning_output",
     "reasoning_output_tokens": "reasoning_output",
+    "thinking_tokens": "reasoning_output",
     "total": "total",
     "total_tokens": "total",
 }
@@ -340,6 +347,290 @@ def parse_codex_events(events_path: Path) -> dict:
         "malformed_lines": malformed_lines,
         "saw_remora_reference": saw_remora_reference,
     }
+
+
+def parse_agy_events(events_path: Path) -> dict:
+    """Extract conservative telemetry from Antigravity CLI (`agy`) stream-json NDJSON.
+
+    Supports the documented top-level `init`, `step_update`, and `result` lifecycle
+    events via `type` or `event`. Exact nested tool/failure field names await one
+    post-login smoke capture, so `commands_observed` stays False unless structured
+    tool fields are explicitly present.
+    """
+    result_events = 0
+    token_totals: dict[str, int] = {}
+    tokens_seen = False
+    commands_run = 0
+    failed_commands = 0
+    commands_observed = False
+    malformed_lines = 0
+    saw_remora_reference = False
+
+    if not events_path.is_file():
+        return {
+            "turns": None,
+            "tokens": None,
+            "commands_run": 0,
+            "failed_commands": 0,
+            "commands_observed": False,
+            "malformed_lines": 0,
+            "saw_remora_reference": False,
+        }
+
+    for line in events_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.strip():
+            continue
+        normalized_line = line.replace("\\\\", "/").replace("\\", "/")
+        if ".agents/skills/remora-" in normalized_line or ".remora/standards/" in normalized_line:
+            saw_remora_reference = True
+        try:
+            event = json.loads(line)
+        except ValueError:
+            malformed_lines += 1
+            continue
+        if not isinstance(event, dict):
+            malformed_lines += 1
+            continue
+
+        event_type = event.get("type") or event.get("event")
+        if event_type == "result":
+            result_events += 1
+
+        if _accumulate_usage(token_totals, event.get("usage")):
+            tokens_seen = True
+        result_payload = event.get("result")
+        if isinstance(result_payload, dict) and _accumulate_usage(
+            token_totals, result_payload.get("usage")
+        ):
+            tokens_seen = True
+
+        # Exact nested tool/failure fields await one post-login smoke capture.
+        if event_type == "step_update" and event.get("step_type") == "tool":
+            has_structured_tool = (
+                isinstance(event.get("tool"), dict)
+                or isinstance(event.get("tool_name"), str)
+                or isinstance(event.get("command"), str)
+            )
+            if has_structured_tool:
+                commands_observed = True
+                commands_run += 1
+                exit_code = event.get("exit_code")
+                if (
+                    isinstance(exit_code, int)
+                    and not isinstance(exit_code, bool)
+                    and exit_code != 0
+                ) or event.get("status") == "failed":
+                    failed_commands += 1
+
+    return {
+        "turns": result_events if result_events > 0 else None,
+        "tokens": token_totals if tokens_seen else None,
+        "commands_run": commands_run,
+        "failed_commands": failed_commands,
+        "commands_observed": commands_observed,
+        "malformed_lines": malformed_lines,
+        "saw_remora_reference": saw_remora_reference,
+    }
+
+
+class AntigravityCliAdapter:
+    """Adapter executing trials via `agy -p ... --output-format stream-json`."""
+
+    def __init__(
+        self,
+        skills_dirs: tuple[Path, ...] = DEFAULT_AGY_CLI_PERSONAL_SKILL_DIRS,
+        agy_bin: str = "agy",
+        model: str | None = None,
+        effort: str | None = None,
+        mode: str = "auto",
+        sandbox: bool = True,
+        dangerously_skip_permissions: bool = False,
+    ) -> None:
+        self.skills_dirs = tuple(Path(path) for path in skills_dirs)
+        self.agy_bin = agy_bin
+        self.model = model
+        self.effort = effort
+        self.mode = mode
+        self.sandbox = sandbox
+        self.dangerously_skip_permissions = dangerously_skip_permissions
+
+    def build_command(self, task: dict, timeout_seconds: int) -> list[str]:
+        executable = self.agy_bin
+        if len(Path(executable).parts) == 1:
+            executable = shutil.which(executable) or executable
+        command = [
+            executable,
+            "-p",
+            task["prompt"],
+            "--output-format",
+            "stream-json",
+            "--no-server",
+            "--print-timeout",
+            f"{timeout_seconds}s",
+        ]
+        if self.model:
+            command.extend(("--model", self.model))
+        if self.effort:
+            command.extend(("--effort", self.effort))
+        if self.dangerously_skip_permissions:
+            command.append("--dangerously-skip-permissions")
+        else:
+            command.extend(("--mode", self.mode))
+            if self.sandbox:
+                command.append("--sandbox")
+        return command
+
+    def run_trial(self, task: dict, run_dir: Path, timeout_seconds: int) -> dict:
+        if type(timeout_seconds) is not int or timeout_seconds <= 0:
+            raise ValueError(f"timeout_seconds must be positive int, got {timeout_seconds!r}")
+
+        run_dir = Path(run_dir)
+        install.inspect_path(run_dir.absolute())
+        run_dir.mkdir(parents=True, exist_ok=False)
+
+        target_dir = Path(task["target_dir"])
+        install.inspect_path(target_dir.absolute())
+        bench_schema.dump_json(run_dir / "task.json", task)
+
+        command = self.build_command(task, timeout_seconds)
+        bench_schema.dump_json(run_dir / "command.json", command)
+
+        if task["arm"] == "arm_a_raw":
+            for skills_dir in self.skills_dirs:
+                personal_bootstrap = skills_dir / "remora-bootstrap"
+                install.inspect_path(personal_bootstrap.absolute())
+                if personal_bootstrap.exists():
+                    after_snapshot = prepare_trials.snapshot(target_dir)
+                    git_summary = collect_git_summary(target_dir, task.get("baseline_commit"))
+                    blocked = {
+                        "trial_id": task["trial_id"],
+                        "challenge_id": task["benchmark_id"],
+                        "category": task["category"],
+                        "setup_mode": task["setup_mode"],
+                        "host": task["host"],
+                        "arm": task["arm"],
+                        "candidate_id": task.get("candidate_id"),
+                        "execution_status": "setup_blocked",
+                        "scoring_status": "unscored",
+                        "check_status": None,
+                        "timeout_reason": None,
+                        "preservation_status": preliminary_preservation_status(
+                            task, target_dir, after_snapshot
+                        ),
+                        "discovery_mode": "none",
+                        "wall_seconds": 0.0,
+                        "turns": None,
+                        "tokens": None,
+                        "commands_run": 0,
+                        "failed_commands": 0,
+                        "interventions": 0,
+                        "stop_events": [],
+                        "setup_block_reason": (
+                            "Personal remora-bootstrap must be parked before arm_a_raw: "
+                            f"{personal_bootstrap}"
+                        ),
+                        "target_dir": str(target_dir),
+                        "baseline_commit": task.get("baseline_commit"),
+                        "git_summary": git_summary,
+                        "after_snapshot": after_snapshot,
+                    }
+                    if self.model:
+                        blocked["model"] = self.model
+                    validated_blocked = bench_schema.validate_trial_result(blocked)
+                    bench_schema.dump_json(run_dir / "result.json", validated_blocked)
+                    return validated_blocked
+
+        events_path = run_dir / "events.jsonl"
+        stderr_path = run_dir / "stderr.log"
+        start = time.monotonic()
+        timed_out = False
+
+        popen_kwargs: dict = {
+            "cwd": str(target_dir),
+            "stdin": subprocess.DEVNULL,
+            "text": True,
+            "encoding": "utf-8",
+        }
+        if os.name != "nt":
+            popen_kwargs["start_new_session"] = True
+
+        with (
+            events_path.open("w", encoding="utf-8", newline="\n") as out_handle,
+            stderr_path.open("w", encoding="utf-8", newline="\n") as err_handle,
+        ):
+            process = subprocess.Popen(
+                command,
+                stdout=out_handle,
+                stderr=err_handle,
+                **popen_kwargs,
+            )
+            try:
+                process.communicate(timeout=timeout_seconds)
+            except subprocess.TimeoutExpired:
+                timed_out = True
+                kill_process_tree(process)
+
+        wall_seconds = round(time.monotonic() - start, 3)
+        if timed_out:
+            execution_status = "agent_timeout"
+            timeout_reason: str | None = "agent_timeout"
+        elif process.returncode == 0:
+            execution_status = "completed"
+            timeout_reason = None
+        else:
+            execution_status = "infra_error"
+            timeout_reason = None
+
+        telemetry = parse_agy_events(events_path)
+        after_snapshot = prepare_trials.snapshot(target_dir)
+        git_summary = collect_git_summary(target_dir, task.get("baseline_commit"))
+        preservation_status = preliminary_preservation_status(task, target_dir, after_snapshot)
+
+        if task["arm"] == "arm_a_raw":
+            discovery_mode = "none"
+        else:
+            discovery_mode = "implicit" if telemetry["saw_remora_reference"] else "none"
+
+        result = {
+            "trial_id": task["trial_id"],
+            "challenge_id": task["benchmark_id"],
+            "category": task["category"],
+            "setup_mode": task["setup_mode"],
+            "host": task["host"],
+            "arm": task["arm"],
+            "candidate_id": task.get("candidate_id"),
+            "execution_status": execution_status,
+            "scoring_status": "unscored",
+            "check_status": None,
+            "timeout_reason": timeout_reason,
+            "preservation_status": preservation_status,
+            "discovery_mode": discovery_mode,
+            "wall_seconds": wall_seconds,
+            "turns": telemetry["turns"],
+            "tokens": telemetry["tokens"],
+            "commands_run": telemetry["commands_run"],
+            "failed_commands": telemetry["failed_commands"],
+            "interventions": 0,
+            "stop_events": [],
+            "exit_code": process.returncode,
+            "target_dir": str(target_dir),
+            "baseline_commit": task.get("baseline_commit"),
+            "events_file": str(events_path),
+            "stderr_file": str(stderr_path),
+            "telemetry_observed": {
+                "turns": telemetry["turns"] is not None,
+                "tokens": telemetry["tokens"] is not None,
+                "commands": telemetry["commands_observed"],
+            },
+            "malformed_event_lines": telemetry["malformed_lines"],
+            "git_summary": git_summary,
+            "after_snapshot": after_snapshot,
+        }
+        if self.model:
+            result["model"] = self.model
+        validated = bench_schema.validate_trial_result(result)
+        bench_schema.dump_json(run_dir / "result.json", validated)
+        return validated
 
 
 class CodexCliAdapter:
@@ -691,10 +982,15 @@ def _build_parser() -> argparse.ArgumentParser:
     run_p = subparsers.add_parser("run", help="run trials with an adapter")
     run_p.add_argument("--tasks", type=Path, required=True)
     run_p.add_argument("--results", type=Path, required=True)
-    run_p.add_argument("--adapter", choices=("codex", "manual"), required=True)
+    run_p.add_argument("--adapter", choices=("codex", "agy", "manual"), required=True)
     run_p.add_argument("--trial-id", nargs="+", action="extend", dest="trial_ids")
     run_p.add_argument("--timeout", type=int, help="override per-trial timeout seconds")
     run_p.add_argument("--codex-bin", default="codex")
+    run_p.add_argument("--agy-bin", default="agy")
+    run_p.add_argument("--effort")
+    run_p.add_argument("--agy-mode", default="auto")
+    run_p.add_argument("--no-sandbox", action="store_true")
+    run_p.add_argument("--dangerously-skip-permissions", action="store_true")
     _add_manual_args(run_p, required_fields=False)
 
     manual_p = subparsers.add_parser("collect-manual", help="collect one manual Antigravity trial")
@@ -749,6 +1045,21 @@ def main(argv: list[str] | None = None) -> int:
             adapter: AgentAdapter = CodexCliAdapter(
                 skills_dir=skills_dir,
                 codex_bin=args.codex_bin,
+            )
+        elif args.adapter == "agy":
+            skills_dirs = (
+                (args.skills_dir,)
+                if args.skills_dir is not None
+                else DEFAULT_AGY_CLI_PERSONAL_SKILL_DIRS
+            )
+            adapter = AntigravityCliAdapter(
+                skills_dirs=skills_dirs,
+                agy_bin=args.agy_bin,
+                model=args.model,
+                effort=args.effort,
+                mode=args.agy_mode,
+                sandbox=not args.no_sandbox,
+                dangerously_skip_permissions=args.dangerously_skip_permissions,
             )
         else:
             if len(selected) != 1:

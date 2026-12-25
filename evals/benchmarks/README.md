@@ -36,3 +36,14 @@ Workspaces and `interrupted/` overlays contain standard-library Python code only
 ## Hidden-suite isolation
 
 Runners must copy `workspace/` (and overlay `interrupted/` for `interrupted_state` challenges) into an isolated temporary directory without `hidden/` or `challenge.json`. The evaluated agent must never see `hidden/test_acceptance.py`. After the agent finishes, the runner copies `hidden/test_acceptance.py` into `hidden/` inside the trial workspace and runs `python -m unittest discover -s hidden` (or `python -m unittest hidden/test_acceptance.py`).
+
+## Automated runner adapters
+
+Run prepared trials from `tasks.json` via `tools/bench_run.py`:
+
+```text
+python tools/bench_run.py --tasks <tasks.json> --results <results_dir> --adapter codex
+python tools/bench_run.py --tasks <tasks.json> --results <results_dir> --adapter agy --model gemini-helium
+```
+
+`--adapter agy` invokes `agy -p ... --output-format stream-json --no-server --print-timeout <N>s` inside each isolated trial directory and blocks `arm_a_raw` if `remora-bootstrap` is present in `~/.gemini/antigravity-cli/skills/`, `~/.gemini/skills/`, or `~/.agents/skills/`. Optional flags include `--effort`, `--agy-bin`, `--agy-mode`, `--no-sandbox`, and `--dangerously-skip-permissions`. Nested `stream-json` tool/command field parsing remains conservative until calibrated against a real post-login smoke capture.
