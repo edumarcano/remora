@@ -10,10 +10,11 @@ The project is initially targeting Codex, Cursor, and Antigravity.
 
 ## Engineering standards and workflows
 
-Before planning or implementing changes, read:
-- `.remora/standards/engineering.md` for core engineering principles, mentoring posture, and shared work procedures.
-- `.remora/standards/documentation.md` for documentation coherence, the refactoring threshold, and anti-slop rules.
-- `.remora/standards/testing.md` for artifact proof, test assurance, and defect reproduction rules.
+Before planning or implementing changes, always read `.remora/standards/engineering.md`
+for core engineering principles, mentoring posture, and shared work procedures.
+Read these additional standards when applicable:
+- `.remora/standards/documentation.md` when editing or auditing documentation.
+- `.remora/standards/testing.md` when fixing defects, editing or auditing tests, or verifying behavior changes.
 
 Remora workflows are installed under `.agents/skills/` (such as `remora-plan-change`, `remora-implement-plan`, `remora-review-change`, `remora-fix-regression`, `remora-prepare-pr`, and `remora-remediate-project`). Use installed skills for engineering tasks.
 
