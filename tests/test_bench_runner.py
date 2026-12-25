@@ -743,6 +743,277 @@ class BenchRunTests(unittest.TestCase):
         self.assertEqual(run_code, 0)
         self.assertTrue((self.root / "cli-manual-run" / "B01__arm_a_raw__r01" / "result.json").is_file())
 
+    def test_parse_agy_events_lifecycle_usage_malformed_and_missing(self):
+        missing = bench_run.parse_agy_events(self.root / "does-not-exist.jsonl")
+        self.assertEqual(
+            missing,
+            {
+                "turns": None,
+                "tokens": None,
+                "commands_run": 0,
+                "failed_commands": 0,
+                "commands_observed": False,
+                "malformed_lines": 0,
+                "saw_remora_reference": False,
+            },
+        )
+
+        # Unstructured tool step_update leaves commands_observed=False and turns=None without result
+        unstructured_path = self.root / "agy-unstructured.jsonl"
+        unstructured_path.write_text(
+            "\n".join([
+                '{"type":"init"}',
+                '{"type":"step_update","step_type":"tool"}',
+            ]) + "\n",
+            encoding="utf-8",
+        )
+        unstructured = bench_run.parse_agy_events(unstructured_path)
+        self.assertIsNone(unstructured["turns"])
+        self.assertIsNone(unstructured["tokens"])
+        self.assertFalse(unstructured["commands_observed"])
+        self.assertEqual(unstructured["commands_run"], 0)
+        self.assertEqual(unstructured["failed_commands"], 0)
+
+        # Full stream with `type` and `event` discriminators, root and result usage, malformed line,
+        # Windows-escaped remora reference, and structured tool step_update entries
+        events_path = self.root / "agy-events.jsonl"
+        events_path.write_text(
+            "\n".join([
+                '{"type":"init"}',
+                'not-json-at-all',
+                '["unexpected-list"]',
+                '{"type":"step_update","step_type":"tool","tool_name":"run_command","exit_code":1}',
+                '{"event":"step_update","step_type":"tool","command":"python -m unittest","exit_code":0}',
+                '{"type":"step_update","text":"Read .agents\\\\skills\\\\remora-fix-regression\\\\SKILL.md"}',
+                '{"type":"result","usage":{"input_tokens":120,"cache_read_tokens":30,"output_tokens":45,"thinking_tokens":15}}',
+                '{"event":"result","result":{"usage":{"input_tokens":20,"output_tokens":5,"total_tokens":25}}}',
+            ]) + "\n",
+            encoding="utf-8",
+        )
+        telemetry = bench_run.parse_agy_events(events_path)
+        self.assertEqual(telemetry["turns"], 2)
+        self.assertEqual(
+            telemetry["tokens"],
+            {
+                "input": 140,
+                "cached_input": 30,
+                "output": 50,
+                "reasoning_output": 15,
+                "total": 25,
+            },
+        )
+        self.assertTrue(telemetry["commands_observed"])
+        self.assertEqual(telemetry["commands_run"], 2)
+        self.assertEqual(telemetry["failed_commands"], 1)
+        self.assertEqual(telemetry["malformed_lines"], 2)
+        self.assertTrue(telemetry["saw_remora_reference"])
+
+    def test_agy_cli_adapter_build_command_flags(self):
+        task = self.by_arm["arm_b_v011"]
+        default_adapter = bench_run.AntigravityCliAdapter(agy_bin=r"C:\tools\agy.exe")
+        default_cmd = default_adapter.build_command(task, timeout_seconds=90)
+        self.assertEqual(
+            default_cmd,
+            [
+                r"C:\tools\agy.exe",
+                "-p",
+                task["prompt"],
+                "--output-format",
+                "stream-json",
+                "--no-server",
+                "--print-timeout",
+                "90s",
+                "--mode",
+                "auto",
+                "--sandbox",
+            ],
+        )
+
+        configured_adapter = bench_run.AntigravityCliAdapter(
+            agy_bin=r"C:\tools\agy.exe",
+            model="gemini-helium",
+            effort="high",
+            mode="accept-edits",
+            sandbox=False,
+        )
+        configured_cmd = configured_adapter.build_command(task, timeout_seconds=60)
+        self.assertIn("--model", configured_cmd)
+        self.assertIn("gemini-helium", configured_cmd)
+        self.assertIn("--effort", configured_cmd)
+        self.assertIn("high", configured_cmd)
+        self.assertIn("--mode", configured_cmd)
+        self.assertIn("accept-edits", configured_cmd)
+        self.assertNotIn("--sandbox", configured_cmd)
+        self.assertNotIn("--dangerously-skip-permissions", configured_cmd)
+
+        skip_adapter = bench_run.AntigravityCliAdapter(
+            agy_bin=r"C:\tools\agy.exe",
+            model="gemini-helium",
+            dangerously_skip_permissions=True,
+        )
+        skip_cmd = skip_adapter.build_command(task, timeout_seconds=45)
+        self.assertIn("--dangerously-skip-permissions", skip_cmd)
+        self.assertNotIn("--mode", skip_cmd)
+        self.assertNotIn("--sandbox", skip_cmd)
+
+    def test_agy_cli_adapter_blocks_unparked_arm_a_in_any_personal_skill_dir(self):
+        skill_dirs = (
+            self.root / "agy-cli-skills",
+            self.root / "gemini-skills",
+            self.root / "agents-skills",
+        )
+        for index, blocked_dir in enumerate(skill_dirs):
+            with self.subTest(skill_dir_index=index):
+                for d in skill_dirs:
+                    if d.exists():
+                        shutil.rmtree(d)
+                    d.mkdir(parents=True)
+                bootstrap = blocked_dir / "remora-bootstrap"
+                bootstrap.mkdir()
+                (bootstrap / "SKILL.md").write_text("bootstrap\n", encoding="utf-8")
+
+                fake_agy = str(self.root / "bin" / "agy")
+                adapter = bench_run.AntigravityCliAdapter(
+                    skills_dirs=skill_dirs,
+                    agy_bin=fake_agy,
+                    model="gemini-helium",
+                )
+                run_dir = self.root / f"agy-blocked-{index}"
+                agy_calls = []
+                real_popen = subprocess.Popen
+
+                def fake_popen(command, *args, **kwargs):
+                    if command and Path(command[0]).stem.lower() == "agy":
+                        agy_calls.append(command)
+                        raise AssertionError("agy subprocess must not be invoked when setup_blocked")
+                    return real_popen(command, *args, **kwargs)
+
+                with patch.object(subprocess, "Popen", side_effect=fake_popen):
+                    result = adapter.run_trial(
+                        self.by_arm["arm_a_raw"],
+                        run_dir,
+                        timeout_seconds=30,
+                    )
+                self.assertEqual(agy_calls, [])
+                self.assertEqual(result["execution_status"], "setup_blocked")
+                self.assertEqual(result["scoring_status"], "unscored")
+                self.assertEqual(result["model"], "gemini-helium")
+                self.assertIn(str(bootstrap), result["setup_block_reason"])
+                self.assertTrue((run_dir / "command.json").is_file())
+                self.assertTrue((run_dir / "result.json").is_file())
+                bench_schema.validate_trial_result(result)
+
+    def test_agy_cli_adapter_run_timeout_and_cli_entrypoint(self):
+        clean_dirs = (
+            self.root / "agy-clean-1",
+            self.root / "agy-clean-2",
+            self.root / "agy-clean-3",
+        )
+        for d in clean_dirs:
+            d.mkdir(parents=True)
+
+        fake_agy = str(self.root / "bin" / "agy")
+        adapter = bench_run.AntigravityCliAdapter(
+            skills_dirs=clean_dirs,
+            agy_bin=fake_agy,
+            model="gemini-helium",
+            effort="medium",
+        )
+        sample_jsonl = "\n".join([
+            '{"type":"init"}',
+            '{"type":"step_update","text":"Read .remora/standards/testing.md"}',
+            '{"type":"result","usage":{"input_tokens":80,"cache_read_tokens":10,"output_tokens":20,"thinking_tokens":5}}',
+        ]) + "\n"
+
+        captured_calls = []
+        real_popen = subprocess.Popen
+
+        def fake_popen_ok(command, *args, stdout=None, stderr=None, **kwargs):
+            if command and Path(command[0]).stem.lower() == "agy":
+                captured_calls.append((command, kwargs))
+                return _FakePopen(stdout, stderr, stdout_text=sample_jsonl, returncode=0)
+            return real_popen(command, *args, stdout=stdout, stderr=stderr, **kwargs)
+
+        run_dir = self.root / "agy-results" / "B01__arm_b_v011__r01"
+        with patch.object(subprocess, "Popen", side_effect=fake_popen_ok):
+            result = adapter.run_trial(self.by_arm["arm_b_v011"], run_dir, timeout_seconds=30)
+
+        self.assertEqual(len(captured_calls), 1)
+        captured_cmd, captured_kwargs = captured_calls[0]
+        self.assertEqual(captured_kwargs["cwd"], self.by_arm["arm_b_v011"]["target_dir"])
+        self.assertNotIn("shell", captured_kwargs)
+        self.assertIn("--model", captured_cmd)
+        self.assertIn("gemini-helium", captured_cmd)
+        self.assertEqual(result["execution_status"], "completed")
+        self.assertEqual(result["scoring_status"], "unscored")
+        self.assertEqual(result["model"], "gemini-helium")
+        self.assertEqual(result["turns"], 1)
+        self.assertEqual(
+            result["tokens"],
+            {"input": 80, "cached_input": 10, "output": 20, "reasoning_output": 5},
+        )
+        self.assertEqual(result["discovery_mode"], "implicit")
+        self.assertFalse(result["telemetry_observed"]["commands"])
+        self.assertNotIn(b"\r\n", (run_dir / "result.json").read_bytes())
+        bench_schema.validate_trial_result(result)
+
+        # Timeout invokes kill_process_tree and marks agent_timeout
+        fake_procs = []
+
+        def fake_popen_timeout(command, *args, stdout=None, stderr=None, **kwargs):
+            if command and Path(command[0]).stem.lower() == "agy":
+                proc = _FakePopen(stdout, stderr, stdout_text="", stderr_text="timed out\n", returncode=1, timeout=True)
+                fake_procs.append(proc)
+                return proc
+            return real_popen(command, *args, stdout=stdout, stderr=stderr, **kwargs)
+
+        timeout_dir = self.root / "agy-results" / "B01__arm_a_raw__r01"
+        with (
+            patch.object(subprocess, "Popen", side_effect=fake_popen_timeout),
+            patch.object(bench_run, "kill_process_tree") as kill_mock,
+        ):
+            timed_out = adapter.run_trial(self.by_arm["arm_a_raw"], timeout_dir, timeout_seconds=5)
+
+        kill_mock.assert_called_once_with(fake_procs[0])
+        self.assertEqual(timed_out["execution_status"], "agent_timeout")
+        self.assertEqual(timed_out["timeout_reason"], "agent_timeout")
+        self.assertIsNone(timed_out["turns"])
+        self.assertIsNone(timed_out["tokens"])
+        bench_schema.validate_trial_result(timed_out)
+
+        # CLI entrypoint wires --adapter agy cleanly
+        cli_results = self.root / "agy-cli-results"
+        out = io.StringIO()
+        with (
+            patch.object(subprocess, "Popen", side_effect=fake_popen_ok),
+            redirect_stdout(out),
+        ):
+            code = bench_run.main([
+                "run",
+                "--tasks",
+                str(self.prep_out / "tasks.json"),
+                "--results",
+                str(cli_results),
+                "--adapter",
+                "agy",
+                "--trial-id",
+                self.by_arm["arm_b_v011"]["trial_id"],
+                "--agy-bin",
+                fake_agy,
+                "--model",
+                "gemini-helium",
+                "--effort",
+                "low",
+                "--skills-dir",
+                str(clean_dirs[0]),
+            ])
+        self.assertEqual(code, 0)
+        cli_result_path = cli_results / self.by_arm["arm_b_v011"]["trial_id"] / "result.json"
+        self.assertTrue(cli_result_path.is_file())
+        saved = json.loads(cli_result_path.read_text(encoding="utf-8"))
+        self.assertEqual(saved["model"], "gemini-helium")
+        self.assertEqual(saved["execution_status"], "completed")
+
 
 if __name__ == "__main__":
     unittest.main()
