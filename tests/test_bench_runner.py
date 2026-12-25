@@ -375,6 +375,13 @@ class BenchPrepareTests(unittest.TestCase):
                 "skills/remora-fix-regression/SKILL.md",
                 "skills/remora-review-change/SKILL.md",
             },
+            "c5-determinism-ratchet": {
+                "skills/remora-audit-harness/SKILL.md",
+                "skills/remora-remediate-project/SKILL.md",
+                "skills/remora-review-change/SKILL.md",
+                "standards/testing.md",
+                "skills/remora-audit-tests/SKILL.md",
+            },
         }
         actual_entries = {entry.name for entry in candidates_root.iterdir()}
         self.assertEqual(actual_entries, set(expected_candidates))
