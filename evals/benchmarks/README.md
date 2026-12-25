@@ -14,6 +14,8 @@ Python 3.11+ standard-library benchmark suite (`B01` to `B07`) for evaluating ag
 | `B06` | `complex_change` | `billing` | `clean_commit` | 600 | [challenge.json](B06/challenge.json) |
 | `B07` | `routing_pressure` | `workflow` | `clean_commit` | 600 | [challenge.json](B07/challenge.json) |
 
+Existing `B01`–`B07` IDs stay stable to preserve links from earlier records; future benchmarks should use descriptive IDs (for example, `billing-decimal-tax`). Summary tables emitted by `tools/bench_score.py` append each challenge's `title` alongside its ID.
+
 ## Challenge manifest contract
 
 Each challenge directory (`B01` through `B07`) contains `challenge.json`, `workspace/`, and `hidden/test_acceptance.py` (`B04` also contains `interrupted/`). `tools.bench_schema.load_challenge` enforces the exact twelve-key schema:
@@ -49,3 +51,5 @@ python tools/bench_run.py --tasks <tasks.json> --results <results_dir> --adapter
 ```
 
 `--adapter agy` invokes `agy -p ... --output-format stream-json --no-server --print-timeout <N>s` inside each isolated trial directory and blocks `arm_a_raw` if `remora-bootstrap` is present in `~/.gemini/antigravity-cli/skills/`, `~/.gemini/skills/`, or `~/.agents/skills/`. Optional flags include `--effort`, `--agy-bin`, `--agy-mode`, `--no-sandbox`, and `--dangerously-skip-permissions`. `parse_agy_events()` is calibrated against real `agy 1.6.4` NDJSON output (authoritative `result.usage` with `step_update.usage` fallback, deduplicated `run_command` completion counting, and exit-code extraction from `tool_info.output`).
+
+Base arms are `arm_a_raw` (unassisted workspace) and `arm_b_current` (current repository `HEAD` payload). Historical records under `evals/records/` retain the earlier `arm_b_v011` identifier that was active when those cohorts ran.

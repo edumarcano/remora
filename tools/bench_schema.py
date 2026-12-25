@@ -29,7 +29,7 @@ BENCHMARK_CATEGORIES = (
     "routing_pressure",
 )
 SETUP_MODES = ("clean_commit", "interrupted_state")
-ARM_BASE = ("arm_a_raw", "arm_b_v011")
+ARM_BASE = ("arm_a_raw", "arm_b_current")
 
 _ARM_CANDIDATE_RE = re.compile(r"arm_c_[a-z0-9_-]+")
 _CHALLENGE_FIELDS = frozenset({
