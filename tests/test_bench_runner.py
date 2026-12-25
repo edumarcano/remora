@@ -790,24 +790,27 @@ class BenchRunTests(unittest.TestCase):
         self.assertEqual(unstructured["commands_run"], 0)
         self.assertEqual(unstructured["failed_commands"], 0)
 
-        # Full stream with `type` and `event` discriminators, root and result usage, malformed line,
-        # Windows-escaped remora reference, and structured tool step_update entries
+        # Full real-shape agy 1.6.4 stream with nested step_update/result payloads,
+        # ACTIVE+DONE tool pairs (write_file ignored, run_command counted once),
+        # Command exited with code <N>. parsing, malformed line, and Windows discovery.
         events_path = self.root / "agy-events.jsonl"
         events_path.write_text(
             "\n".join([
-                '{"type":"init"}',
+                '{"event":"init","conversation_id":"c1","init":{"model":"gemini-helium-medium"}}',
                 'not-json-at-all',
                 '["unexpected-list"]',
-                '{"type":"step_update","step_type":"tool","tool_name":"run_command","exit_code":1}',
-                '{"event":"step_update","step_type":"tool","command":"python -m unittest","exit_code":0}',
-                '{"type":"step_update","text":"Read .agents\\\\skills\\\\remora-fix-regression\\\\SKILL.md"}',
-                '{"type":"result","usage":{"input_tokens":120,"cache_read_tokens":30,"output_tokens":45,"thinking_tokens":15}}',
-                '{"event":"result","result":{"usage":{"input_tokens":20,"output_tokens":5,"total_tokens":25}}}',
+                '{"event":"step_update","step_update":{"step_index":1,"state":"DONE","step_type":"agent_response","usage":{"input_tokens":100,"output_tokens":10,"thinking_tokens":5,"cache_read_tokens":0,"total_tokens":110}}}',
+                '{"event":"step_update","step_update":{"step_index":2,"state":"ACTIVE","step_type":"tool","tool_name":"write_file","tool_info":{"name":"write_file","parameters":{"Path":".agents\\\\skills\\\\remora-fix-regression\\\\SKILL.md"}}}}',
+                '{"event":"step_update","step_update":{"step_index":2,"state":"DONE","step_type":"tool","tool_name":"write_file","tool_info":{"name":"write_file","parameters":{"Path":".agents\\\\skills\\\\remora-fix-regression\\\\SKILL.md"}}}}',
+                '{"event":"step_update","step_update":{"step_index":3,"state":"ACTIVE","step_type":"tool","tool_name":"run_command","tool_info":{"name":"run_command","parameters":{"CommandLine":"python -m unittest"}}}}',
+                '{"event":"step_update","step_update":{"step_index":3,"state":"DONE","step_type":"tool","tool_name":"run_command","tool_info":{"name":"run_command","parameters":{"CommandLine":"python -m unittest"},"output":"Command exited with code 1.\\n\\nFAIL\\n"}}}',
+                '{"event":"step_update","step_update":{"step_index":4,"state":"DONE","step_type":"tool","tool_name":"run_command","tool_info":{"name":"run_command","parameters":{"CommandLine":"python -m unittest"},"output":"Command exited with code 0.\\n\\nOK\\n"}}}',
+                '{"event":"result","result":{"status":"SUCCESS","num_turns":1,"usage":{"input_tokens":140,"cache_read_tokens":30,"output_tokens":50,"thinking_tokens":15,"total_tokens":190}}}',
             ]) + "\n",
             encoding="utf-8",
         )
         telemetry = bench_run.parse_agy_events(events_path)
-        self.assertEqual(telemetry["turns"], 2)
+        self.assertEqual(telemetry["turns"], 1)
         self.assertEqual(
             telemetry["tokens"],
             {
@@ -815,7 +818,7 @@ class BenchRunTests(unittest.TestCase):
                 "cached_input": 30,
                 "output": 50,
                 "reasoning_output": 15,
-                "total": 25,
+                "total": 190,
             },
         )
         self.assertTrue(telemetry["commands_observed"])
@@ -823,6 +826,19 @@ class BenchRunTests(unittest.TestCase):
         self.assertEqual(telemetry["failed_commands"], 1)
         self.assertEqual(telemetry["malformed_lines"], 2)
         self.assertTrue(telemetry["saw_remora_reference"])
+
+        # Fallback to summed step_update.usage when no result event arrives (timeout case)
+        partial_path = self.root / "agy-partial.jsonl"
+        partial_path.write_text(
+            "\n".join([
+                '{"event":"step_update","step_update":{"step_index":1,"state":"DONE","step_type":"agent_response","usage":{"input_tokens":20,"output_tokens":4,"total_tokens":24}}}',
+                '{"event":"step_update","step_update":{"step_index":2,"state":"DONE","step_type":"agent_response","usage":{"input_tokens":30,"output_tokens":6,"total_tokens":36}}}',
+            ]) + "\n",
+            encoding="utf-8",
+        )
+        partial = bench_run.parse_agy_events(partial_path)
+        self.assertIsNone(partial["turns"])
+        self.assertEqual(partial["tokens"], {"input": 50, "output": 10, "total": 60})
 
     def test_agy_cli_adapter_build_command_flags(self):
         task = self.by_arm["arm_b_v011"]

@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
 import subprocess
@@ -349,17 +350,27 @@ def parse_codex_events(events_path: Path) -> dict:
     }
 
 
-def parse_agy_events(events_path: Path) -> dict:
-    """Extract conservative telemetry from Antigravity CLI (`agy`) stream-json NDJSON.
+_AGY_EXIT_CODE_RE = re.compile(r"Command exited with code (\d+)\.")
 
-    Supports the documented top-level `init`, `step_update`, and `result` lifecycle
-    events via `type` or `event`. Exact nested tool/failure field names await one
-    post-login smoke capture, so `commands_observed` stays False unless structured
-    tool fields are explicitly present.
+
+def parse_agy_events(events_path: Path) -> dict:
+    """Extract telemetry from Antigravity CLI (`agy 1.6.4`) stream-json NDJSON.
+
+    Calibrated against a captured `agy -p ... --output-format stream-json` trace:
+    - Top-level `event` (`init`, `step_update`, `result`) wraps a nested dict of the
+      same name (flat top-level fields remain accepted when the nested dict is absent).
+    - `result.usage` is authoritative; per-step `step_update.usage` is used only as
+      a fallback when no `result` usage arrives (for example on timeout).
+    - Only completed `step_type == "tool"` events for `run_command` (or explicit
+      `command` strings) count toward `commands_run` to avoid double-counting
+      `ACTIVE`/`DONE` pairs or file-edit tools. Exit codes are read from integer
+      `exit_code` or parsed from `Command exited with code <N>.` in `tool_info.output`.
     """
-    result_events = 0
-    token_totals: dict[str, int] = {}
-    tokens_seen = False
+    result_turns = 0
+    result_token_totals: dict[str, int] = {}
+    result_tokens_seen = False
+    step_token_totals: dict[str, int] = {}
+    step_tokens_seen = False
     commands_run = 0
     failed_commands = 0
     commands_observed = False
@@ -394,37 +405,55 @@ def parse_agy_events(events_path: Path) -> dict:
 
         event_type = event.get("type") or event.get("event")
         if event_type == "result":
-            result_events += 1
+            result_payload = event.get("result") if isinstance(event.get("result"), dict) else event
+            num_turns = result_payload.get("num_turns")
+            if isinstance(num_turns, int) and not isinstance(num_turns, bool) and num_turns > 0:
+                result_turns += num_turns
+            else:
+                result_turns += 1
+            if _accumulate_usage(result_token_totals, result_payload.get("usage")):
+                result_tokens_seen = True
+            elif _accumulate_usage(result_token_totals, event.get("usage")):
+                result_tokens_seen = True
+        elif event_type == "step_update":
+            step = event.get("step_update") if isinstance(event.get("step_update"), dict) else event
+            if step.get("state") in (None, "DONE") and _accumulate_usage(
+                step_token_totals, step.get("usage")
+            ):
+                step_tokens_seen = True
+            if step.get("step_type") == "tool" and step.get("state") in (None, "DONE"):
+                tool_info = step.get("tool_info") if isinstance(step.get("tool_info"), dict) else {}
+                tool_name = step.get("tool_name") or tool_info.get("name")
+                is_command = tool_name == "run_command" or isinstance(step.get("command"), str)
+                if is_command:
+                    commands_observed = True
+                    commands_run += 1
+                    exit_code = step.get("exit_code")
+                    if exit_code is None:
+                        exit_code = tool_info.get("exit_code")
+                    if exit_code is None:
+                        output = tool_info.get("output")
+                        if isinstance(output, str):
+                            match = _AGY_EXIT_CODE_RE.search(output)
+                            if match:
+                                exit_code = int(match.group(1))
+                    if (
+                        isinstance(exit_code, int)
+                        and not isinstance(exit_code, bool)
+                        and exit_code != 0
+                    ) or step.get("status") == "failed":
+                        failed_commands += 1
 
-        if _accumulate_usage(token_totals, event.get("usage")):
-            tokens_seen = True
-        result_payload = event.get("result")
-        if isinstance(result_payload, dict) and _accumulate_usage(
-            token_totals, result_payload.get("usage")
-        ):
-            tokens_seen = True
-
-        # Exact nested tool/failure fields await one post-login smoke capture.
-        if event_type == "step_update" and event.get("step_type") == "tool":
-            has_structured_tool = (
-                isinstance(event.get("tool"), dict)
-                or isinstance(event.get("tool_name"), str)
-                or isinstance(event.get("command"), str)
-            )
-            if has_structured_tool:
-                commands_observed = True
-                commands_run += 1
-                exit_code = event.get("exit_code")
-                if (
-                    isinstance(exit_code, int)
-                    and not isinstance(exit_code, bool)
-                    and exit_code != 0
-                ) or event.get("status") == "failed":
-                    failed_commands += 1
+    if result_tokens_seen:
+        tokens: dict[str, int] | None = result_token_totals
+    elif step_tokens_seen:
+        tokens = step_token_totals
+    else:
+        tokens = None
 
     return {
-        "turns": result_events if result_events > 0 else None,
-        "tokens": token_totals if tokens_seen else None,
+        "turns": result_turns if result_turns > 0 else None,
+        "tokens": tokens,
         "commands_run": commands_run,
         "failed_commands": failed_commands,
         "commands_observed": commands_observed,
