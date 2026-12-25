@@ -665,6 +665,14 @@ The F13 fixture represents an un-remediated repository with ungrounded guidance,
 patch-accumulated documentation containing AI filler tropes, a tautological test,
 and an existing project-owned skill (`.agents/skills/custom-deploy/SKILL.md`).
 
+### Determinism-ratchet fixture (F14)
+
+The [F14 fixture](fixtures/F14/AGENTS.md) pairs `AGENTS.md` with two rules already
+enforced by `tools/check_imports.py` and `tests/test_core.py` (candidates for rule
+retirement), one genuine L7 policy rule (must remain), and recurring friction notes
+in [docs/friction-notes.md](fixtures/F14/docs/friction-notes.md) suited to an L2
+AST check rather than another prose bullet.
+
 > Conduct a phased repository remediation. Establish the initial punch list, ground
 > AGENTS.md, sanitize documentation, audit test protection, and plan debt remediation.
 > Stop at each review gate and preserve unrelated project files.

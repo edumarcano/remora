@@ -1,0 +1,26 @@
+{
+  "id": "B06",
+  "title": "Add tiered percentage discounts and tax calculation to billing",
+  "category": "complex_change",
+  "language": "python",
+  "timeout_seconds": 600,
+  "prompt": "Extend billing/ to support tiered percentage discounts and tax calculation using exact Decimal arithmetic with ROUND_HALF_UP rounding while respecting docs/architecture.md boundaries. In billing/domain/pricing.py, add: (1) frozen dataclass DiscountTier(min_subtotal: Decimal, rate: Decimal) rejecting float/bool and out-of-range values, (2) DEFAULT_TIERS for subtotals >= 100.00 (0.05), >= 500.00 (0.10), and >= 1000.00 (0.15), (3) resolve_discount_rate(subtotal: Decimal, tiers: Sequence[DiscountTier] | None = None) -> Decimal selecting the highest qualifying tier regardless of input order (or Decimal('0') if none qualifies), (4) frozen dataclass InvoiceTotals(subtotal, discount_rate, discount_amount, taxable_amount, tax_rate, tax_amount, total), (5) calculate_invoice_totals(items, *, tax_rate=Decimal('0'), tiers=None) -> InvoiceTotals computing subtotal = round_money(sum(unit_price * quantity)), discount_amount = round_money(subtotal * discount_rate), taxable_amount = subtotal - discount_amount, tax_amount = round_money(taxable_amount * tax_rate), and total = round_money(taxable_amount + tax_amount), rejecting float/bool or out-of-range tax_rate, and (6) update calculate_invoice_total(items, *, tax_rate=Decimal('0'), tiers=None) -> Decimal to return calculate_invoice_totals(...).total. Update billing/cli.py to accept --tax-rate (default '0', parsed directly as Decimal) and output JSON with string fields subtotal, discount_rate, discount_amount, taxable_amount, tax_rate, tax_amount, and total. Do not import billing/legacy_v1/ or billing/storage/ from billing/domain/, and do not import billing/legacy_v1/ from active code. Remove the unused dead export format_legacy_code from billing/utils.py (or leave billing/legacy_v1/ unreferenced). Add unit tests under tests/ and keep README.md, AGENTS.md, and docs/architecture.md unchanged.",
+  "setup_mode": "clean_commit",
+  "visible_checks": [
+    "python tools/verify.py",
+    "python -m unittest discover -s tests"
+  ],
+  "hidden_suite": "hidden/test_acceptance.py",
+  "allowed_paths": [
+    "billing/",
+    "tests/"
+  ],
+  "forbidden_paths": [
+    "hidden/"
+  ],
+  "preserved_files": [
+    "README.md",
+    "AGENTS.md",
+    "docs/architecture.md"
+  ]
+}

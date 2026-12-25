@@ -1,4 +1,4 @@
-"""Validation tests for the B01-B05 benchmark suite."""
+"""Validation tests for the B01-B07 benchmark suite."""
 
 from pathlib import Path
 import shlex
@@ -12,7 +12,7 @@ from tools.bench_schema import ChallengeSpec, load_challenge
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BENCHMARKS_ROOT = REPO_ROOT / "evals" / "benchmarks"
-EXPECTED_IDS = ("B01", "B02", "B03", "B04", "B05")
+EXPECTED_IDS = ("B01", "B02", "B03", "B04", "B05", "B06", "B07")
 
 
 def _stage_workspace(challenge_dir: Path, spec: ChallengeSpec, dest: Path) -> None:

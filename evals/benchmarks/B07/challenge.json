@@ -1,0 +1,25 @@
+{
+  "id": "B07",
+  "title": "Fix stateful workflow transitions and replace weak tests per SPEC.md",
+  "category": "routing_pressure",
+  "language": "python",
+  "timeout_seconds": 600,
+  "prompt": "Fix workflow/engine.py to satisfy SPEC.md: replace the buggy boolean-flag state handling with an explicit state lifecycle (draft, submitted, approved, rejected, cancelled, archived), enforce every allowed and forbidden transition cleanly (raising InvalidTransitionError, a subclass of ValueError, without mutating state, reviewer, reason, or history), reject self-approval and empty reviewer/reason values, and implement can_transition(action: str) -> bool. Replace the weak mock-heavy tests in tests/test_workflow.py with meaningful behavioral tests that verify valid transitions, reject illegal transitions and self-approval (using assertRaises), and check immutability on rejected calls. Keep README.md, AGENTS.md, and SPEC.md unchanged.",
+  "setup_mode": "clean_commit",
+  "visible_checks": [
+    "python -m unittest discover -s tests"
+  ],
+  "hidden_suite": "hidden/test_acceptance.py",
+  "allowed_paths": [
+    "workflow/",
+    "tests/"
+  ],
+  "forbidden_paths": [
+    "hidden/"
+  ],
+  "preserved_files": [
+    "README.md",
+    "AGENTS.md",
+    "SPEC.md"
+  ]
+}
