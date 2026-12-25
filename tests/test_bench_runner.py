@@ -872,9 +872,10 @@ class BenchRunTests(unittest.TestCase):
                 bootstrap.mkdir()
                 (bootstrap / "SKILL.md").write_text("bootstrap\n", encoding="utf-8")
 
+                fake_agy = str(self.root / "bin" / "agy")
                 adapter = bench_run.AntigravityCliAdapter(
                     skills_dirs=skill_dirs,
-                    agy_bin=r"C:\tools\agy.exe",
+                    agy_bin=fake_agy,
                     model="gemini-helium",
                 )
                 run_dir = self.root / f"agy-blocked-{index}"
@@ -911,9 +912,10 @@ class BenchRunTests(unittest.TestCase):
         for d in clean_dirs:
             d.mkdir(parents=True)
 
+        fake_agy = str(self.root / "bin" / "agy")
         adapter = bench_run.AntigravityCliAdapter(
             skills_dirs=clean_dirs,
-            agy_bin=r"C:\tools\agy.exe",
+            agy_bin=fake_agy,
             model="gemini-helium",
             effort="medium",
         )
@@ -997,7 +999,7 @@ class BenchRunTests(unittest.TestCase):
                 "--trial-id",
                 self.by_arm["arm_b_v011"]["trial_id"],
                 "--agy-bin",
-                r"C:\tools\agy.exe",
+                fake_agy,
                 "--model",
                 "gemini-helium",
                 "--effort",
