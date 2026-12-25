@@ -26,3 +26,20 @@ Basis: `24` replicated Codex CLI trials (`codex-cli 0.177.4`, `gpt-6-astra`, `mo
 - A two-session Antigravity `gemini-4-hydrogen` (`medium`) parity spot-check on `B01` and `B02` (`main` at `fa2115e`) passed `2/2` cleanly with `implicit` skill discovery (`43s` and `36s`; see [Phase 1b record](../evals/records/2026-12-14-v020-phase1b-benchmark.md#antigravity-gemini-4-hydrogen-parity-spot-check)).
 - Interactive multi-turn `B04` (`c2-progress-handoff`) and full-cohort Antigravity coverage remain deferred.
 - Codex CLI results validate implicit discovery (`5/5` in Stage 1, `11/11` in Stage 2, `16/16` in Phase 1b) and functional/restraint behavior on `gpt-6.2-sol` and `gpt-6-astra`.
+
+## v0.3.0 Antigravity CLI (`gemini-helium-medium`) dispositions (December 25, 2026)
+
+Basis: `32` automated Antigravity CLI trials (`agy 1.6.4`, `gemini-helium-medium`, `--mode auto --sandbox --no-server`: `24` trials on `B01`–`B04` and `8` pilot trials on `B06`–`B07`) plus `4` isolated read-only `c5` fixture and review checks (`F14`, `F13`, `review-iter1`, `review-iter2`) reported in the [v0.3.0 `agy` benchmark record](../evals/records/2026-12-25-v030-agy-trials.md).
+
+| Candidate | Disposition | Target files | Rationale and evidence |
+| :--- | :---: | :--- | :--- |
+| `c4-lean-standards` | **DROP** (do not promote on token claims) | `standards/{engineering,documentation,testing}.md`, `remora-{plan-change,implement-plan,fix-regression,review-change}` | Passed `8/8` cleanly with LF preservation on `B01`–`B04` and kept diffs tight (`107.5` vs `111.5`), but missed its PR 1 keep gate (`>=10%` input cut, no wall regression): median non-cached `input` `+13.2%`, `cached_input` `+9.1%`, `gross_input` `+15.2%`, and wall time `+10.6%` vs `v0.2.0` (`arm_b_v011`). Agent step count (`7.5` vs `6.5`) dominated prose word count (`-28.8%`). |
+| `c5-determinism-ratchet` | **PROMOTED** | `remora-audit-harness`, `remora-remediate-project`, `remora-review-change`, `remora-audit-tests`, `standards/testing.md` | Matched `2/2` pass/clean on `B06`–`B07` (`-24.7%` gross input in `n=1`/cell pilot) and passed `4/4` targeted read-only gates (`F14` rule retirement + L2 `print()` AST check, `F13` Gate 1 safety + custom skill preservation, `review-iter1` Blocked on bug + weakened test, `review-iter2` Approved with observations on harmless `# HACK:` / `# type: ignore`). |
+| `c2-progress-handoff` | **DEFER** | `remora-plan-change`, `remora-implement-plan` | Remains unpromoted pending interactive multi-turn `B04` sessions. |
+
+Additional v0.3.0 housekeeping decisions:
+- **Generalized anti-slop rule:** Replaced the brittle banned-word list in `standards/documentation.md` with a concise filler/promotional-prose rule; `evals/fixtures/F13` remains valid under the generalized rule.
+- **`remora-prepare-release` contract:** Updated [docs/product-spec.md](product-spec.md) (§8.1) to match the skill's direct working-tree `CHANGELOG.md` edits while keeping commit, tag, and publish gated on explicit confirmation.
+- **Self-host `AGENTS.md`:** Aligned standard reads with `c1-adaptive-sizing` (always read `engineering.md`; read `documentation.md` and `testing.md` when applicable).
+- **Round-trip reduction deferred:** Reducing mandatory cross-file reads on fast-path skills (to close the `4.5` vs `6.5` step gap against unassisted runs) is deferred to a future experiment.
+- **Host/tokenizer constraint:** `agy 1.6.4` reports non-cached `input` and `cached_input` separately; never compare raw OpenAI Codex and Google `agy` token counts directly.
