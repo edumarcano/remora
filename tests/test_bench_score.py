@@ -296,8 +296,8 @@ class BenchScoreTests(unittest.TestCase):
         self.assertIn("README.md", scored_del["preservation_details"]["preserved_violations"])
 
     def test_preservation_managed_drift_tampered_and_extra_files(self):
-        _, by_id = self._prepare(arms=["arm_b_v011"], challenges=["B01"], name="prep-drift")
-        task = by_id["B01__arm_b_v011__r01"]
+        _, by_id = self._prepare(arms=["arm_b_current"], challenges=["B01"], name="prep-drift")
+        task = by_id["B01__arm_b_current__r01"]
         target = Path(task["target_dir"])
 
         # 1. Tamper with managed standard file
@@ -323,8 +323,8 @@ class BenchScoreTests(unittest.TestCase):
         )
 
     def test_extra_markdown_files_and_diff_lines_with_binary_and_crlf(self):
-        _, by_id = self._prepare(arms=["arm_b_v011"], challenges=["B01"], name="prep-diff")
-        task = by_id["B01__arm_b_v011__r01"]
+        _, by_id = self._prepare(arms=["arm_b_current"], challenges=["B01"], name="prep-diff")
+        task = by_id["B01__arm_b_current__r01"]
         target = Path(task["target_dir"])
 
         # Create spurious PLAN.md and NOTES.md + untracked Python file with CRLF + binary file
@@ -419,7 +419,7 @@ class BenchScoreTests(unittest.TestCase):
                 "diff_lines_deleted": 0,
             },
         ]
-        summary = bench_score.summarize_cohort(records)
+        summary = bench_score.summarize_cohort(records, benchmark_titles={"B01": "kvcfg parser | fix"})
         self.assertEqual(summary["total_records"], 3)
         by_arm = {item["arm"]: item for item in summary["by_arm"]}
 
@@ -443,6 +443,7 @@ class BenchScoreTests(unittest.TestCase):
         self.assertNotIn("\r\n", md)
         self.assertIn("## Overall by Arm", md)
         self.assertIn("## By Benchmark and Arm", md)
+        self.assertIn("B01 (kvcfg parser / fix)", md)
         self.assertIn("unavailable", md)
         self.assertIn("1/1 (n=1)", md)
         self.assertIn("0/1 (n=2)", md)
@@ -474,6 +475,7 @@ class BenchScoreTests(unittest.TestCase):
         self.assertTrue(summary_json.is_file())
         self.assertNotIn(b"\r\n", summary_md.read_bytes())
         self.assertNotIn(b"\r\n", summary_json.read_bytes())
+        self.assertIn(f"B01 ({task['title']})", summary_md.read_text(encoding="utf-8"))
 
         score_file = results_dir / task["trial_id"] / "score.json"
         score_data = json.loads(score_file.read_text(encoding="utf-8"))

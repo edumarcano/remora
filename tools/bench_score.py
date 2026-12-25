@@ -637,6 +637,7 @@ def _aggregate_group(
     records: list[dict],
     *,
     benchmark_id: str | None,
+    benchmark_title: str | None = None,
     arm: str,
     candidate_id: str | None,
 ) -> dict:
@@ -765,19 +766,34 @@ def _aggregate_group(
         "tokens": tokens_summary,
     }
     if benchmark_id is not None:
-        group = {"benchmark_id": benchmark_id, **group}
+        prefix: dict = {"benchmark_id": benchmark_id}
+        if benchmark_title:
+            prefix["benchmark_title"] = benchmark_title
+        group = {**prefix, **group}
     return group
 
 
-def summarize_cohort(score_records: list[dict]) -> dict:
+def summarize_cohort(
+    score_records: list[dict],
+    *,
+    benchmark_titles: dict[str, str] | None = None,
+) -> dict:
     """Group scored trial records by (benchmark_id, arm, candidate_id) and by arm."""
     grouped: dict[tuple[str, str, str | None], list[dict]] = {}
     by_arm_buckets: dict[tuple[str, str | None], list[dict]] = {}
+    resolved_titles: dict[str, str] = {}
+    if benchmark_titles:
+        for bid, title in benchmark_titles.items():
+            if isinstance(bid, str) and isinstance(title, str) and title.strip():
+                resolved_titles[bid] = " ".join(title.split())
 
     for record in score_records:
         benchmark_id = str(
             record.get("benchmark_id") or record.get("challenge_id") or "unknown"
         )
+        title = record.get("title")
+        if benchmark_id not in resolved_titles and isinstance(title, str) and title.strip():
+            resolved_titles[benchmark_id] = " ".join(title.split())
         arm = str(record.get("arm") or "unknown")
         candidate_id = record.get("candidate_id")
 
@@ -788,6 +804,7 @@ def summarize_cohort(score_records: list[dict]) -> dict:
         _aggregate_group(
             grouped[key],
             benchmark_id=key[0],
+            benchmark_title=resolved_titles.get(key[0]),
             arm=key[1],
             candidate_id=key[2],
         )
@@ -859,7 +876,13 @@ def _format_row(group: dict, include_benchmark: bool) -> str:
 
     cells: list[str] = []
     if include_benchmark:
-        cells.append(str(group["benchmark_id"]))
+        bid = str(group["benchmark_id"])
+        title = group.get("benchmark_title")
+        if isinstance(title, str) and title.strip():
+            safe_title = " ".join(title.split()).replace("|", "/")
+            cells.append(f"{bid} ({safe_title})")
+        else:
+            cells.append(bid)
     cells.extend([
         str(group["arm"]),
         str(group["candidate_id"] or "-"),
@@ -980,7 +1003,12 @@ def main(argv: list[str] | None = None) -> int:
             for task, run_dir in selected_pairs
         ]
 
-        summary = summarize_cohort(score_records)
+        benchmark_titles = {
+            str(task["benchmark_id"]): str(task["title"])
+            for task in tasks
+            if task.get("benchmark_id") and isinstance(task.get("title"), str) and task["title"].strip()
+        }
+        summary = summarize_cohort(score_records, benchmark_titles=benchmark_titles)
         if args.summary_json is not None:
             bench_schema.dump_json(args.summary_json, summary)
         if args.summary_md is not None:

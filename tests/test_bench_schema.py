@@ -187,9 +187,9 @@ class BenchSchemaTests(unittest.TestCase):
             load_challenge(challenge_dir)
 
     def test_validate_arm(self):
-        for arm in ("arm_a_raw", "arm_b_v011", "arm_c_v020", "arm_c_skill-tuned_1"):
+        for arm in ("arm_a_raw", "arm_b_current", "arm_c_v020", "arm_c_skill-tuned_1"):
             self.assertEqual(validate_arm(arm), arm)
-        for bad_arm in ("", "arm_c_", "arm_c_UPPER", "arm_c_bad/slug", "arm_d_other", None):
+        for bad_arm in ("", "arm_b_v011", "arm_c_", "arm_c_UPPER", "arm_c_bad/slug", "arm_d_other", None):
             with self.subTest(bad_arm=bad_arm):
                 with self.assertRaises(ValueError):
                     validate_arm(bad_arm)  # type: ignore[arg-type]

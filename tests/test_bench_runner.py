@@ -115,7 +115,7 @@ class BenchPrepareTests(unittest.TestCase):
             ignore=shutil.ignore_patterns("*.lock"),
         )
 
-    def test_prepare_arm_a_raw_and_arm_b_v011_and_arm_c_candidate(self):
+    def test_prepare_arm_a_raw_and_arm_b_current_and_arm_c_candidate(self):
         candidate_dir = self.root / "candidates" / "v020"
         skill_rel = "skills/remora-plan-change/SKILL.md"
         original_skill = (self.source / skill_rel).read_text(encoding="utf-8")
@@ -127,7 +127,7 @@ class BenchPrepareTests(unittest.TestCase):
         tasks = bench_prepare.prepare_benchmarks(
             output=output,
             host="antigravity",
-            arms=["arm_a_raw", "arm_b_v011", "arm_c_v020"],
+            arms=["arm_a_raw", "arm_b_current", "arm_c_v020"],
             candidates=[candidate_dir],
             repeats=1,
             challenge_ids=["B01"],
@@ -147,8 +147,8 @@ class BenchPrepareTests(unittest.TestCase):
         )
 
         # Arm B: Remora installed and valid + AGENTS.md routing appended once
-        arm_b_target = Path(by_arm["arm_b_v011"]["target_dir"])
-        install.validate(arm_b_target, by_arm["arm_b_v011"]["expected_manifest"])
+        arm_b_target = Path(by_arm["arm_b_current"]["target_dir"])
+        install.validate(arm_b_target, by_arm["arm_b_current"]["expected_manifest"])
         self.assertIn(bench_prepare.ROUTING_LINE, (arm_b_target / "AGENTS.md").read_text(encoding="utf-8"))
         self.assertFalse((arm_b_target / "hidden").exists())
 
@@ -271,7 +271,7 @@ class BenchPrepareTests(unittest.TestCase):
         tasks = bench_prepare.prepare_benchmarks(
             output=output,
             host="antigravity",
-            arms=["arm_b_v011"],
+            arms=["arm_b_current"],
             challenge_ids=["B04"],
             source_root=self.source,
         )
@@ -489,7 +489,7 @@ class BenchRunTests(unittest.TestCase):
         self.tasks = bench_prepare.prepare_benchmarks(
             output=self.prep_out,
             host="codex",
-            arms=["arm_a_raw", "arm_b_v011"],
+            arms=["arm_a_raw", "arm_b_current"],
             repeats=1,
             challenge_ids=["B01"],
             source_root=self.source,
@@ -507,7 +507,7 @@ class BenchRunTests(unittest.TestCase):
         self.assertIn("-c", cmd_a)
         self.assertTrue(any("skills.config=" in part and "enabled=false" in part for part in cmd_a))
 
-        cmd_b = adapter.build_command(self.by_arm["arm_b_v011"])
+        cmd_b = adapter.build_command(self.by_arm["arm_b_current"])
         self.assertNotIn("-c", cmd_b)
 
         sample_jsonl = "\n".join([
@@ -529,9 +529,9 @@ class BenchRunTests(unittest.TestCase):
                 return _FakePopen(stdout, stderr, stdout_text=sample_jsonl, returncode=0)
             return real_popen(command, *args, stdout=stdout, stderr=stderr, **kwargs)
 
-        run_dir = self.root / "results" / "B01__arm_b_v011__r01"
+        run_dir = self.root / "results" / "B01__arm_b_current__r01"
         with patch.object(subprocess, "Popen", side_effect=fake_popen):
-            result = adapter.run_trial(self.by_arm["arm_b_v011"], run_dir, timeout_seconds=30)
+            result = adapter.run_trial(self.by_arm["arm_b_current"], run_dir, timeout_seconds=30)
 
         self.assertEqual(len(captured_commands), 1)
         self.assertEqual(result["execution_status"], "completed")
@@ -660,10 +660,10 @@ class BenchRunTests(unittest.TestCase):
         bench_schema.validate_trial_result(saved)
 
         # Detect preserved_files tampering in Arm B manual collection
-        arm_b_target = Path(self.by_arm["arm_b_v011"]["target_dir"])
+        arm_b_target = Path(self.by_arm["arm_b_current"]["target_dir"])
         (arm_b_target / "README.md").write_text("tampered\n", encoding="utf-8")
         tampered = blocked_adapter.run_trial(
-            self.by_arm["arm_b_v011"],
+            self.by_arm["arm_b_current"],
             self.root / "manual-results" / "arm_b_tampered",
             timeout_seconds=300,
         )
@@ -841,7 +841,7 @@ class BenchRunTests(unittest.TestCase):
         self.assertEqual(partial["tokens"], {"input": 50, "output": 10, "total": 60})
 
     def test_agy_cli_adapter_build_command_flags(self):
-        task = self.by_arm["arm_b_v011"]
+        task = self.by_arm["arm_b_current"]
         default_adapter = bench_run.AntigravityCliAdapter(agy_bin=r"C:\tools\agy.exe")
         default_cmd = default_adapter.build_command(task, timeout_seconds=90)
         self.assertEqual(
@@ -966,13 +966,13 @@ class BenchRunTests(unittest.TestCase):
                 return _FakePopen(stdout, stderr, stdout_text=sample_jsonl, returncode=0)
             return real_popen(command, *args, stdout=stdout, stderr=stderr, **kwargs)
 
-        run_dir = self.root / "agy-results" / "B01__arm_b_v011__r01"
+        run_dir = self.root / "agy-results" / "B01__arm_b_current__r01"
         with patch.object(subprocess, "Popen", side_effect=fake_popen_ok):
-            result = adapter.run_trial(self.by_arm["arm_b_v011"], run_dir, timeout_seconds=30)
+            result = adapter.run_trial(self.by_arm["arm_b_current"], run_dir, timeout_seconds=30)
 
         self.assertEqual(len(captured_calls), 1)
         captured_cmd, captured_kwargs = captured_calls[0]
-        self.assertEqual(captured_kwargs["cwd"], self.by_arm["arm_b_v011"]["target_dir"])
+        self.assertEqual(captured_kwargs["cwd"], self.by_arm["arm_b_current"]["target_dir"])
         self.assertNotIn("shell", captured_kwargs)
         self.assertIn("--model", captured_cmd)
         self.assertIn("gemini-helium", captured_cmd)
@@ -1029,7 +1029,7 @@ class BenchRunTests(unittest.TestCase):
                 "--adapter",
                 "agy",
                 "--trial-id",
-                self.by_arm["arm_b_v011"]["trial_id"],
+                self.by_arm["arm_b_current"]["trial_id"],
                 "--agy-bin",
                 fake_agy,
                 "--model",
@@ -1040,7 +1040,7 @@ class BenchRunTests(unittest.TestCase):
                 str(clean_dirs[0]),
             ])
         self.assertEqual(code, 0)
-        cli_result_path = cli_results / self.by_arm["arm_b_v011"]["trial_id"] / "result.json"
+        cli_result_path = cli_results / self.by_arm["arm_b_current"]["trial_id"] / "result.json"
         self.assertTrue(cli_result_path.is_file())
         saved = json.loads(cli_result_path.read_text(encoding="utf-8"))
         self.assertEqual(saved["model"], "gemini-helium")

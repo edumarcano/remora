@@ -346,9 +346,9 @@ def prepare_benchmarks(
     challenges = _discover_challenges(source_root, challenge_ids)
 
     arm_sources: dict[str, tuple[str, Path]] = {}
-    if "arm_b_v011" in validated_arms:
+    if "arm_b_current" in validated_arms:
         b_revision, _ = install.source_inputs(source_root)
-        arm_sources["arm_b_v011"] = (b_revision, source_root)
+        arm_sources["arm_b_current"] = (b_revision, source_root)
 
     output.mkdir(parents=True, exist_ok=False)
     for arm, candidate_dir in candidate_map.items():
