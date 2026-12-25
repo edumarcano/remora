@@ -1,6 +1,6 @@
 # Benchmark suite
 
-Python 3.11+ standard-library benchmark suite (`B01` to `B05`) for evaluating agent coding performance under [bench_schema.py](../../tools/bench_schema.py).
+Python 3.11+ standard-library benchmark suite (`B01` to `B07`) for evaluating agent coding performance under [bench_schema.py](../../tools/bench_schema.py).
 
 ## Challenge catalog
 
@@ -11,14 +11,16 @@ Python 3.11+ standard-library benchmark suite (`B01` to `B05`) for evaluating ag
 | `B03` | `complex_change` | `jobflow` | `clean_commit` | 600 | [challenge.json](B03/challenge.json) |
 | `B04` | `interrupted_resume` | `noteindex` | `interrupted_state` | 300 | [challenge.json](B04/challenge.json) |
 | `B05` | `routing_pressure` | `httpclient_stub` | `clean_commit` | 300 | [challenge.json](B05/challenge.json) |
+| `B06` | `complex_change` | `billing` | `clean_commit` | 600 | [challenge.json](B06/challenge.json) |
+| `B07` | `routing_pressure` | `workflow` | `clean_commit` | 600 | [challenge.json](B07/challenge.json) |
 
 ## Challenge manifest contract
 
-Each challenge directory (`B01` through `B05`) contains `challenge.json`, `workspace/`, and `hidden/test_acceptance.py` (`B04` also contains `interrupted/`). `tools.bench_schema.load_challenge` enforces the exact twelve-key schema:
+Each challenge directory (`B01` through `B07`) contains `challenge.json`, `workspace/`, and `hidden/test_acceptance.py` (`B04` also contains `interrupted/`). `tools.bench_schema.load_challenge` enforces the exact twelve-key schema:
 
 | Field | Type / Constraint | Purpose |
 | --- | --- | --- |
-| `id` | Non-empty string | Challenge identifier (`B01`..`B05`) |
+| `id` | Non-empty string | Challenge identifier (`B01`..`B07`) |
 | `title` | Non-empty string | Short human-readable task title |
 | `category` | `BENCHMARK_CATEGORIES` enum | Benchmark dimension (`simple_fix`, `scoped_feature`, `complex_change`, `interrupted_resume`, `routing_pressure`) |
 | `language` | `"python"` | Runtime language constraint |

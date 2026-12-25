@@ -522,6 +522,65 @@ class BenchScoreTests(unittest.TestCase):
         self.assertEqual(scored_modified["diff_lines_added"], 4)
         self.assertEqual(scored_modified["diff_lines_deleted"], 1)
 
+    def test_pure_crlf_rewrite_reports_zero_logical_diff_lines(self):
+        _, by_id = self._prepare(arms=["arm_a_raw"], challenges=["B01"], name="prep-crlf")
+        task = dict(by_id["B01__arm_a_raw__r01"])
+        target = Path(task["target_dir"])
+
+        parser_path = target / "kvcfg" / "parser.py"
+        original_lf = parser_path.read_bytes().replace(b"\r\n", b"\n")
+        self.assertIn(b"\n", original_lf)
+        # Ensure the baseline commit itself stores LF bytes so rewriting to CRLF is a pure EOL change.
+        if b"\r\n" in parser_path.read_bytes():
+            parser_path.write_bytes(original_lf)
+            subprocess.run(["git", "-C", str(target), "add", "--", "kvcfg/parser.py"], check=True)
+            subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    str(target),
+                    "-c",
+                    "user.name=Fixture",
+                    "-c",
+                    "user.email=fixture@example.invalid",
+                    "-c",
+                    "commit.gpgsign=false",
+                    "commit",
+                    "--quiet",
+                    "-m",
+                    "normalize parser to LF",
+                ],
+                check=True,
+            )
+            task["baseline_commit"] = subprocess.run(
+                ["git", "-C", str(target), "rev-parse", "HEAD"],
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout.strip()
+            task["before_snapshot"] = prepare_trials.snapshot(target)
+
+        parser_path.write_bytes(original_lf.replace(b"\n", b"\r\n"))
+
+        run_dir = self._collect_manual(task, self.root / "results-crlf")
+        scored = bench_score.verify_trial(task, run_dir, self.source)
+        self.assertGreater(scored["diff_lines_added"], 0)
+        self.assertGreater(scored["diff_lines_deleted"], 0)
+        self.assertEqual(
+            scored["logical_diff_lines"],
+            {"added": 0, "deleted": 0, "total": 0},
+        )
+
+        summary = bench_score.summarize_cohort([scored])
+        arm_group = summary["by_arm"][0]
+        self.assertEqual(
+            arm_group["logical_diff_lines"],
+            {"added_median": 0, "deleted_median": 0, "total_median": 0},
+        )
+        md = bench_score.format_markdown_summary(summary)
+        self.assertIn("Logical Diff med (+add/-del)", md)
+        self.assertIn("0 (+0/-0)", md)
+
     def test_early_sys_exit_zero_and_hidden_file_collision_classify_as_error(self):
         _, by_id = self._prepare(arms=["arm_a_raw"], challenges=["B01"], name="prep-edge")
         task = by_id["B01__arm_a_raw__r01"]

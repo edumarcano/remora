@@ -365,6 +365,7 @@ def _compute_diff_lines(
     files_changed: list[str] | None = None,
     setup_mode: str | None = None,
     challenge_dir: Path | None = None,
+    ignore_cr_at_eol: bool = False,
 ) -> tuple[int, int]:
     added = 0
     deleted = 0
@@ -372,21 +373,23 @@ def _compute_diff_lines(
 
     if setup_mode != "interrupted_state" and has_git and baseline_commit:
         tracked_seen: set[str] = set()
+        diff_cmd = [
+            "git",
+            "--no-optional-locks",
+            "-c",
+            "core.quotepath=false",
+            "-C",
+            str(target_dir),
+            "diff",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--no-renames",
+        ]
+        if ignore_cr_at_eol:
+            diff_cmd.append("--ignore-cr-at-eol")
+        diff_cmd.extend(["--numstat", baseline_commit])
         proc = subprocess.run(
-            [
-                "git",
-                "--no-optional-locks",
-                "-c",
-                "core.quotepath=false",
-                "-C",
-                str(target_dir),
-                "diff",
-                "--no-ext-diff",
-                "--no-textconv",
-                "--no-renames",
-                "--numstat",
-                baseline_commit,
-            ],
+            diff_cmd,
             capture_output=True,
             check=False,
         )
@@ -549,6 +552,16 @@ def verify_trial(
         setup_mode=setup_mode,
         challenge_dir=challenge_dir,
     )
+    logical_added, logical_deleted = _compute_diff_lines(
+        target_dir,
+        baseline_commit,
+        before_snapshot,
+        after_snapshot,
+        files_changed=files_changed,
+        setup_mode=setup_mode,
+        challenge_dir=challenge_dir,
+        ignore_cr_at_eol=True,
+    )
     preservation_status, preservation_details = bench_run.assess_preservation(
         task, target_dir, before_snapshot, after_snapshot
     )
@@ -594,6 +607,11 @@ def verify_trial(
         "extra_markdown_files": extra_markdown_files,
         "diff_lines_added": diff_lines_added,
         "diff_lines_deleted": diff_lines_deleted,
+        "logical_diff_lines": {
+            "added": logical_added,
+            "deleted": logical_deleted,
+            "total": logical_added + logical_deleted,
+        },
         "target_dir": str(target_dir),
         "baseline_commit": baseline_commit,
         "check_details": check_details,
@@ -637,6 +655,18 @@ def _aggregate_group(
     diff_added = [int(r.get("diff_lines_added", 0)) for r in records]
     diff_deleted = [int(r.get("diff_lines_deleted", 0)) for r in records]
     diff_total = [a + d for a, d in zip(diff_added, diff_deleted)]
+
+    logical_records = [
+        r["logical_diff_lines"]
+        for r in records
+        if isinstance(r.get("logical_diff_lines"), dict)
+    ]
+    logical_added = [int(item.get("added", 0)) for item in logical_records]
+    logical_deleted = [int(item.get("deleted", 0)) for item in logical_records]
+    logical_total = [
+        int(item.get("total", int(item.get("added", 0)) + int(item.get("deleted", 0))))
+        for item in logical_records
+    ]
 
     extra_md_total = sum(len(r.get("extra_markdown_files") or ()) for r in records)
     extra_md_trials = sum(1 for r in records if r.get("extra_markdown_files"))
@@ -713,6 +743,11 @@ def _aggregate_group(
             "added_median": statistics.median(diff_added) if diff_added else None,
             "deleted_median": statistics.median(diff_deleted) if diff_deleted else None,
             "total_median": statistics.median(diff_total) if diff_total else None,
+        },
+        "logical_diff_lines": {
+            "added_median": statistics.median(logical_added) if logical_added else None,
+            "deleted_median": statistics.median(logical_deleted) if logical_deleted else None,
+            "total_median": statistics.median(logical_total) if logical_total else None,
         },
         "extra_markdown_files": {
             "total_count": extra_md_total,
@@ -793,6 +828,8 @@ def _fmt_wall(wall: dict | None) -> str:
 
 
 def _fmt_diff(diff: dict) -> str:
+    if diff.get("total_median") is None:
+        return "unavailable"
     return (
         f"{_fmt_number(diff.get('total_median'))} "
         f"(+{_fmt_number(diff.get('added_median'))}/-{_fmt_number(diff.get('deleted_median'))})"
@@ -830,6 +867,7 @@ def _format_row(group: dict, include_benchmark: bool) -> str:
         f"{group['clean_trials']}/{group['completed_trials']}",
         _fmt_wall(group.get("wall_seconds")),
         _fmt_diff(group["diff_lines"]),
+        _fmt_diff(group.get("logical_diff_lines") or {}),
         extra_str,
         str(group["interventions_total"]),
         failed_str,
@@ -852,10 +890,10 @@ def format_markdown_summary(summary: dict) -> str:
         "",
         (
             "| Arm | Candidate | Passed / Completed | Clean / Completed | "
-            "Wall (s) med (min-max) | Diff Lines med (+add/-del) | Extra .md | "
+            "Wall (s) med (min-max) | Diff Lines med (+add/-del) | Logical Diff med (+add/-del) | Extra .md | "
             "Interventions | Failed Cmds | Turns med | Tokens med | Discovery | Stop Events |"
         ),
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for arm_group in summary.get("by_arm") or ():
         lines.append(_format_row(arm_group, include_benchmark=False))
@@ -866,10 +904,10 @@ def format_markdown_summary(summary: dict) -> str:
         "",
         (
             "| Benchmark | Arm | Candidate | Passed / Completed | Clean / Completed | "
-            "Wall (s) med (min-max) | Diff Lines med (+add/-del) | Extra .md | "
+            "Wall (s) med (min-max) | Diff Lines med (+add/-del) | Logical Diff med (+add/-del) | Extra .md | "
             "Interventions | Failed Cmds | Turns med | Tokens med | Discovery | Stop Events |"
         ),
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ])
     for group in summary.get("groups") or ():
         lines.append(_format_row(group, include_benchmark=True))
