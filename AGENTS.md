@@ -16,7 +16,7 @@ Read these additional standards when applicable:
 - `.remora/standards/documentation.md` when editing or auditing documentation.
 - `.remora/standards/testing.md` when fixing defects, editing or auditing tests, or verifying behavior changes.
 
-Remora workflows are installed under `.agents/skills/` (such as `remora-plan-change`, `remora-implement-plan`, `remora-review-change`, `remora-fix-regression`, `remora-prepare-pr`, and `remora-remediate-project`). Use installed skills for engineering tasks.
+Remora workflows are installed under `.agents/skills/` (such as `remora-plan-change`, `remora-implement-plan`, `remora-review-change`, `remora-fix-regression`, `remora-prepare-pr`, and `remora-remediate-project`). Use installed skills for engineering tasks, and read `.agents/skills/remora-prepare-pr/SKILL.md` before drafting, creating, or updating any pull request description.
 
 ## Non-goals and operational boundaries
 

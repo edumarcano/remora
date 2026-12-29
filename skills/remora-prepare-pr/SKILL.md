@@ -1,6 +1,6 @@
 ---
 name: remora-prepare-pr
-description: Prepare a concise, reviewer-friendly pull request brief adhering to the anti-slop standard, emphasizing artifact proof and reviewer verification over redundant CI logs.
+description: Draft, create, or update a concise, reviewer-friendly pull request description (including via PR tools or gh pr create) with artifact proof, verification commands, and required model attribution when known.
 ---
 
 # Prepare a pull request
@@ -28,10 +28,10 @@ or should be stashed.
 Apply the anti-slop editorial standard from `.remora/standards/documentation.md`:
 - Eliminate throat-clearing preambles, marketing buzzwords, and decorative em-dashes.
 - Never recite commits or file edits line by line. Focus on architectural intent.
-- Keep the entire PR description under 20 lines total, scannable in 60 seconds.
+- Keep the entire PR description under 20 lines total (including the `Models:`
+footer), scannable in 60 seconds.
 
-Structure the PR description using four concise sections (plus an optional one-line
-attribution footer):
+Structure the PR description using four concise sections plus the attribution footer:
 
 ### 1. Why
 State the underlying problem or motivation in 1 to 2 direct sentences.
@@ -55,9 +55,10 @@ State in 1 to 2 bullet points:
 - What was intentionally excluded from scope to prevent scope creep.
 - Any breaking contract changes, schema migrations, or operational risks.
 
-### 5. Attribution (optional)
-Append one line listing every role whose host and model are explicitly known from
-runtime metadata, delegation calls, or user input:
+### 5. Attribution (required when known)
+Include one line listing every role whose host and model are explicitly known from
+runtime metadata, delegation calls, or user input, unless disabled by project
+guidance:
 `Models: <role> (<host> / <model>), <role> (<host> / <model>)`.
 Name `<host>` as the coding host or harness, not the OS. Include effort only when
 explicitly exposed; never guess names or variants, and omit unknown roles (or the
@@ -65,10 +66,12 @@ entire line if none are known). Preserve prior entries when updating an existing
 
 ## Safety and boundaries
 
-Preparing a pull request description is **read-only**:
-- Do not automatically create commits, push branches, open GitHub pull requests via
-API, or merge code unless explicitly authorized covering those actions.
-- Present the prepared PR description directly in the chat conversation (or save
-to an approved file location only when requested).
-- Review remaining risks and ask the user for confirmation before any subsequent Git
-operations.
+Drafting a pull request description does not authorize publishing it:
+- Do not commit, push, open, update, or merge a pull request without explicit
+  authorization covering those actions.
+- When opening or updating a pull request is authorized (including in a later turn
+  or after context compaction), still apply the brief structure and `Models:` footer
+  above to the pull request body.
+- Otherwise, present the prepared description directly in chat (or save to an
+  approved file location only when requested) and ask for confirmation before
+  subsequent Git operations.
