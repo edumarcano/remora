@@ -415,6 +415,16 @@ class BenchPrepareTests(unittest.TestCase):
                     else:
                         self.assertNotIn(b"\r\n", data, msg=f"Expected LF line endings in {slug}/{rel}")
 
+                if slug == "c5-determinism-ratchet":
+                    # Historical promoted overlay references retired remora-remediate-project.
+                    with self.assertRaisesRegex(ValueError, "remora-remediate-project"):
+                        bench_prepare.materialize_candidate_source(
+                            install.SOURCE_ROOT,
+                            candidate_dir,
+                            self.root / "materialized" / slug,
+                        )
+                    continue
+
                 mat_dir = self.root / "materialized" / slug
                 revision, materialized = bench_prepare.materialize_candidate_source(
                     install.SOURCE_ROOT,

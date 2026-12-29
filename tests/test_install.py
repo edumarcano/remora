@@ -371,24 +371,10 @@ class InstallationTests(unittest.TestCase):
         for name in resources:
             self.assertTrue((self.target / name).is_file())
 
-    def test_remediation_orchestration_metadata_dependencies_and_unrelated_preservation(self):
-        """Verify deterministic installation, dependency resolution, and preservation of custom project assets.
-
-        This checks installer packaging and preservation guarantees on disposable targets,
-        not semantic agent behavior or workflow compliance during an F13 remediation trial.
-        """
+    def test_retired_remediation_skill_excluded_and_unrelated_files_preserved(self):
         self.assertEqual(self.run_install("--apply")[0], 0)
-        remediation_path = self.target / ".agents/skills/remora-remediate-project/SKILL.md"
-        self.assertTrue(remediation_path.is_file())
-        text = remediation_path.read_text(encoding="utf-8")
-        fields = dict(line.split(": ", 1) for line in text.split("---", 2)[1].strip().splitlines())
-        self.assertEqual(fields["name"], "remora-remediate-project")
-        self.assertTrue(fields["description"].strip())
-
-        dependencies = set(re.findall(r"`(\.(?:remora/standards|agents/skills)/[^`]+)`", text))
-        self.assertEqual(len(dependencies), 10)
-        for dep in dependencies:
-            self.assertTrue((self.target / dep).is_file(), f"Missing dependency: {dep}")
+        retired = self.target / ".agents/skills/remora-remediate-project/SKILL.md"
+        self.assertFalse(retired.exists())
 
         unrelated_file = self.write("src/service.py", b"print('unrelated service')\n")
         custom_skill = self.write(".agents/skills/custom-deploy/SKILL.md",
