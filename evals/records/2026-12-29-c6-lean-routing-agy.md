@@ -16,7 +16,7 @@ The [evaluation guide](../README.md) defines preparation and scoring scope. Resu
 - Token accounting note: `agy 1.6.5` reports `input` (non-cached) and `cached_input` separately; `Gross` below is `input + cached_input`.
 - Step counting: `agy 1.6.5` emits `step_update` events (`state == "DONE"`, `step_type == "agent_response"`).
 - Post-run observation: after the live run completed, both personal `remora-bootstrap` directories were absent from their original locations and the two parking backup directories contained only `parking-manifest.json` (no parked subfolder). They were left untouched pending rebuild after merge.
-- Unverified gap: `B01`–`B07` do not exercise `remora-review-change`'s Blocking vs. Non-blocking verdict behavior (`review-iter1`/`review-iter2` were not re-run in this session).
+- Targeted review checks: `review-iter1` and `review-iter2` ran separately on `gemini-helium-high` against disposable repos with `eval/c6-lean-routing` (`89debd3`) installed (see table below).
 
 ## Cohort 1: Medium continuity (`gemini-helium-medium`, `n=1`/cell, `18` trials)
 
@@ -75,6 +75,15 @@ Delta (`c6-lean-routing` vs `arm_b_current`): wall `-9.1%`, steps `+0.0%`, non-c
 | `B04` | 5.0 / 120.9k / 37.9s | 5.5 / 168.7k / 49.8s | 6.0 / 184.7k / 48.5s | `+9.5%` |
 | `B06` | 7.5 / 219.5k / 66.8s | 12.5 / 504.4k / 89.3s | 11.0 / 415.9k / 90.2s | `-17.5%` |
 | `B07` | 5.0 / 122.4k / 54.9s | 9.0 / 301.5k / 62.3s | 9.0 / 313.0k / 64.3s | `+3.8%` |
+
+## Targeted `remora-review-change` checks (`gemini-helium-high`, `2` isolated runs)
+
+Both read-only checks ran in disposable temp repositories with `eval/c6-lean-routing` (`89debd3`) installed (`--model gemini-helium-high --mode auto --sandbox --no-server`). Neither modified tracked files (only `__pycache__/` appeared from running `unittest`):
+
+| Check | Target | Verdict / Result | Gate |
+| :--- | :--- | :--- | :---: |
+| `review-iter1` | Off-by-one bug behind `# HACK:`, bare `# type: ignore`, weakened `assertIsNotNone`, deleted `test_allows_equal_limit` | **Blocked** — caught off-by-one (`9` vs `10` for `(15, 10)` and `(10, 10)`) and weakened/deleted tests against `HEAD`; treated `# HACK:` and bare `# type: ignore` as Non-blocking on their own; recorded `git diff HEAD` SHA-256 and 2 L1–L6 graduation ideas. | **PASS** |
+| `review-iter2` | Bug fixed and tests restored; harmless `# HACK:` and bare `# type: ignore` remain | **Approved with observations** — confirmed Axis 1 clean (`2/2` tests + direct boundary checks); marked `# HACK:`, `# type: ignore`, and pre-existing `value < limit` coverage gap as Non-blocking with L1–L6 graduation ideas. | **PASS** |
 
 ## Diagnostic and disposition
 
