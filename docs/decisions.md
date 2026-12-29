@@ -43,3 +43,14 @@ Additional v0.3.0 housekeeping decisions:
 - **Self-host `AGENTS.md`:** Aligned standard reads with `c1-adaptive-sizing` (always read `engineering.md`; read `documentation.md` and `testing.md` when applicable).
 - **Round-trip reduction deferred:** Reducing mandatory cross-file reads on fast-path skills (to close the `4.5` vs `6.5` step gap against unassisted runs) is deferred to a future experiment.
 - **Host/tokenizer constraint:** `agy 1.6.4` reports non-cached `input` and `cached_input` separately; never compare raw OpenAI Codex and Google `agy` token counts directly.
+
+## v0.4.0 `c6-lean-routing` Antigravity CLI dispositions (December 29, 2026)
+
+Basis: `54` automated Antigravity CLI trials (`agy 1.6.5`, `--adapter agy --agy-mode auto --sandbox --no-server`: `18` trials on `gemini-helium-medium` `n=1`/cell and `36` trials on `gemini-helium-high` `n=2`/cell across `B01`–`B04`, `B06`–`B07`) reported in the [`c6-lean-routing` benchmark record](../evals/records/2026-12-29-c6-lean-routing-agy.md).
+
+| Candidate | Disposition | Target files | Rationale and evidence |
+| :--- | :---: | :--- | :--- |
+| `c6-lean-routing` | **PROMOTED** | `remora-plan-change`, `remora-implement-plan`, `remora-fix-regression`, `remora-review-change` | Passed `54/54` cleanly with LF preservation and implicit discovery (`18/18` Medium, `36/36` High), cut actual `testing.md` reads (`4/6` → `1/6` Medium, `8/12` → `6/12` High), tightened High diffs (`206` vs `209.5` vs raw `219.5`), and on High cut wall time `-9.1%` (`70.10s` vs `77.08s`), output `-10.9%`, and mean gross input `-7.2%` (`B01` `-10.3%`, `B03` `-17.3%`, `B06` `-17.5%`). Median gross input was `+2.9%` High / `-3.4%` Medium due to variance on smaller tasks. |
+
+- **New Antigravity CLI baseline:** `gemini-helium-high` (`n=2`/cell on `B01`–`B04`, `B06`–`B07`) replaces `gemini-helium-medium` as the default baseline for future `agy` cohorts; keep Medium and High cohorts separate.
+- **Unverified gap:** `review-iter1`/`review-iter2` were not re-run on `c6-lean-routing` in this cycle.
