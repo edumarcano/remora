@@ -382,6 +382,12 @@ class BenchPrepareTests(unittest.TestCase):
                 "standards/testing.md",
                 "skills/remora-audit-tests/SKILL.md",
             },
+            "c6-lean-routing": {
+                "skills/remora-plan-change/SKILL.md",
+                "skills/remora-implement-plan/SKILL.md",
+                "skills/remora-fix-regression/SKILL.md",
+                "skills/remora-review-change/SKILL.md",
+            },
         }
         actual_entries = {entry.name for entry in candidates_root.iterdir()}
         self.assertEqual(actual_entries, set(expected_candidates))
