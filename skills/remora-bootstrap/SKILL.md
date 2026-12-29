@@ -23,8 +23,8 @@ Classify the complete request once and retain that authorization across pauses:
 
 A request to preview remains read-only even when it later mentions edits. An
 explicit "preview then apply" authorizes both phases for the named operation.
-Neutral continuations never expand authorization. Ask only about material
-unresolved decisions; continue unrelated safe inspection where possible.
+Ask only about material unresolved decisions; continue unrelated safe inspection
+where possible.
 
 Identify target, requested hosts, approved scope, and exact source identity.
 For a checkout, retain full HEAD and verify helpers/install.py against that Git
@@ -40,19 +40,10 @@ source_inputs(distribution) to validate its complete source, then inspect_path()
 on the target and root AGENTS.md. Require a directory target and absent or regular
 root guidance using lstat(). Perform this preflight separately from target reads.
 
-Read the helper's signatures before calling its Python API. For example, after
-loading the verified helper as `helper`:
-
-```python
-from pathlib import Path
-revision, committed_files = helper.source_inputs(Path(distribution))
-helper.inspect_path(Path(target).absolute())
-helper.inspect_path(Path(target).absolute() / "AGENTS.md")
-```
-
-`source_inputs` returns a tuple, not an object with named attributes. The path
-checks above supplement the directory and root-file type checks; they do not
-replace them. Compare `revision` with the requested pin before proceeding.
+Read the helper's signatures, then validate the source with
+`source_inputs(Path(distribution))` (returns `(revision, committed_files)`) and
+check `inspect_path()` on the target and root `AGENTS.md`. Compare `revision`
+with the requested pin before proceeding.
 
 Do not inspect an unsafe target or follow links/reparse points. Do not import
 application code. If preflight cannot run, report that gap and stop target access.
@@ -108,7 +99,7 @@ Preview ends here. Do not create temporary target reports.
 ## Apply a new installation or guidance edit
 
 Recheck retained trust and target baselines. Run the same preview command with
---apply, then --check. Installation creates shared standards, ten project skills,
+--apply, then --check. Installation creates shared standards, project skills,
 the installed checking helper, selected profiles, and installation.json. It changes
 no host configuration or project prose.
 
@@ -120,8 +111,7 @@ recheck exact bytes and safe paths immediately before a focused patch, preservin
 unrelated wording, encoding, and line endings. Newer edits are conflicts.
 
 Review changed and untracked files. Preserve original project files outside the
-explicit root edit scope. An identical rerun must preserve bytes and modification
-times. Do not execute application tooling as part of bootstrap.
+explicit root edit scope. Do not execute application tooling as part of bootstrap.
 
 ## Explicit updates, selection changes, and removal
 
@@ -166,6 +156,5 @@ without --source they establish local consistency only. Supply a separately trus
 --source for pinned-source comparison. A missing tool permits limited inspection
 with checks explicitly unrun, not equivalent provenance verification.
 
-Use the host selector/explicit skill invocation for native smoke testing. Reading
-this file directly is fallback execution. Missing discovery remains unverified;
-requested environment metadata never certifies compatibility.
+Use the host selector or explicit skill invocation for native smoke testing;
+missing discovery remains unverified.

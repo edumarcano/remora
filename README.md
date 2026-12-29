@@ -24,7 +24,7 @@ external model proxies, or third-party package dependencies.
 
 ## Installed Workflows
 
-Remora installs ten specialist workflows under `.agents/skills/`:
+Remora installs nine specialist workflows under `.agents/skills/`:
 
 | Workflow | Role |
 | :--- | :--- |
@@ -33,8 +33,7 @@ Remora installs ten specialist workflows under `.agents/skills/`:
 | `remora-fix-regression` | Reproduction-first defect diagnosis and test-first repairs. |
 | `remora-review-change` | Independent split-axis review evaluating Specification Fulfillment and Standards Compliance. |
 | `remora-prepare-pr` | Scannable, reviewer-focused PR descriptions emphasizing artifact proof over CI dumps. |
-| `remora-prepare-release` | Pre-flight hygiene, Keep a Changelog updates, and SemVer release notes. |
-| `remora-remediate-project` | Checkpointed 4-phase repository onboarding (grounding, docs, tests, and technical debt). |
+| `remora-prepare-release` | Pre-flight checks, changelog updates, and concise release notes. |
 | `remora-audit-documentation` | Documentation ownership, refactoring thresholds, and anti-slop hygiene. |
 | `remora-audit-tests` | Protection-chain verification, failure signal isolation, and assertion auditing. |
 | `remora-audit-harness` | Remora installation integrity, drift detection, and guidance conflict analysis. |

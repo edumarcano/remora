@@ -238,6 +238,50 @@ class LifecycleTests(TestCase):
         self.assertEqual(self.apply(argv, token)[0], 0)
         self.assertEqual(self.run_install("--check")[0], 0)
 
+    def test_update_from_retired_remediation_inventory_with_and_without_profiles(self):
+        retired_src = "skills/remora-remediate-project/SKILL.md"
+        retired_dst = install.RETIRED_PAYLOAD[retired_src]
+        for label, profiles in (("plain", []), ("profiled", ["python"])):
+            with self.subTest(label=label):
+                case_root = self.root / f"retired-{label}"
+                old_source = case_root / "old-source"
+                target = case_root / "target"
+                target.mkdir(parents=True)
+                shutil.copytree(self.source, old_source)
+                retired_file = old_source / retired_src
+                retired_file.parent.mkdir(parents=True, exist_ok=True)
+                retired_bytes = b"---\nname: remora-remediate-project\ndescription: Retired\n---\n"
+                retired_file.write_bytes(retired_bytes)
+                self.git(old_source, "add", retired_src)
+                self.git(old_source, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                         "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "v030")
+                old_rev = self.git(old_source, "rev-parse", "HEAD").decode().strip()
+                old_payload = {dst: self.git(old_source, "show", f"HEAD:{src}")
+                               for src, dst in {**install.PAYLOAD, **install.RETIRED_PAYLOAD}.items()}
+                for name in profiles:
+                    src = f"profiles/{name}.md"
+                    old_payload[install.PROFILE_FILES[src]] = self.git(old_source, "show", f"HEAD:{src}")
+                old_manifest = install.expected_manifest(old_rev, old_payload, ["codex"], profiles)
+                install.install(target, old_payload, old_manifest, [])
+                (target / "AGENTS.md").write_bytes(b"project owned\n")
+
+                argv = ["--update", "--previous-source", str(old_source)]
+                code, output = self.run_install(*argv, target=target)
+                self.assertEqual(code, 0, output)
+                self.assertIn(f"Would remove: {retired_dst}", output)
+                token = re.search(r"Plan SHA-256: ([a-f0-9]+)", output)[1]
+                backup = case_root / "backup"
+                code, output = self.run_install(*argv, "--apply", "--expect-plan", token,
+                                                "--backup", backup, target=target)
+                self.assertEqual(code, 0, output)
+                self.assertFalse((target / retired_dst).exists())
+                self.assertEqual((backup / retired_dst).read_bytes(), retired_bytes)
+                self.assertEqual((target / "AGENTS.md").read_bytes(), b"project owned\n")
+                self.assertEqual(self.run_install("--check", target=target)[0], 0)
+                manifest = json.loads((target / install.MANIFEST).read_text(encoding="utf-8"))
+                self.assertEqual(manifest["selected_profiles"], profiles)
+                self.assertNotIn(retired_dst, manifest["managed_files"])
+
     def test_profile_replacement_and_clearing_preserve_unrelated_files(self):
         self.write("AGENTS.md", b"project guidance")
         self.write("notes/local.txt", b"unrelated")
