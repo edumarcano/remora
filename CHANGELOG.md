@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+Release tags (`vX.Y.Z`) are human milestones, not strict SemVer: installs pin exact Git commit SHAs (`source_revision`), prompt edits can shift agent behavior, and bumps reflect rough scope (patch = small fix, minor = workflow/tooling change or release batch, major = breaking redesign).
+
+## [0.4.0] - 2026-12-30
+
+### Added
+- **Candidate overlay and High baseline evaluation record (`c6-lean-routing`):** Add `evals/candidates/c6-lean-routing/`, `evals/records/2026-12-29-c6-lean-routing-agy.md` (54 `agy 1.6.5` trials across `gemini-helium-medium` and `gemini-helium-high` plus `review-iter1`/`review-iter2` checks), and `docs/decisions.md` dispositions establishing `gemini-helium-high` (`n=2`/cell on `B01`–`B04`, `B06`–`B07`) as the default Antigravity CLI baseline.
+- **Retired-skill upgrade support (`helpers/install.py`, `tests/test_lifecycle.py`):** Track removed skills via `RETIRED_PAYLOAD` so `--update` cleanly deletes unmodified `remora-remediate-project` installs from older manifests while preserving local edits as conflicts.
+
+### Changed
+- **PR trigger, body, and required model attribution (`remora-prepare-pr`, `standards/engineering.md`, `templates/AGENTS.md`, `AGENTS.md`):** Broaden the `remora-prepare-pr` description trigger, route PR creation/updates to the skill in shared guidance, make `Models:` attribution required when explicitly known (with project opt-out), streamline the body structure (dropping the hard 20-line ceiling and fixed bullet counts), and keep unauthorized merges as the sole boundary.
+- **Conditional cross-file reads (`remora-plan-change`, `remora-implement-plan`, `remora-fix-regression`, `remora-review-change`):** Promote `c6-lean-routing`, removing duplicate `engineering.md` prose and narrowing cross-file reads (cutting `testing.md` reads from `4/6` to `1/6` Medium and `8/12` to `6/12` High, and reducing High wall time `-9.1%`, output `-10.9%`, and mean gross input `-7.2%` across `36` trials).
+- **Streamlined non-benchmark skills:** Tighten `remora-prepare-release` (dropping the SemVer tutorial, recurring `LICENSE` check, and forced `CHANGELOG.md`/GitHub/SemVer assumptions), `remora-audit-documentation`, `remora-audit-harness`, `remora-audit-tests`, and `remora-bootstrap`, and sync `docs/product-spec.md`, `README.md`, `compatibility/README.md`, and `tests/test_bench_runner.py` (`c5-determinism-ratchet` historical overlay expectation).
+
+### Removed
+- **`remora-remediate-project` skill:** Retire `skills/remora-remediate-project/SKILL.md` (reducing the shipped specialist workflow set from ten to nine) and remove it from `helpers/install.py` `PAYLOAD` and `tools/prepare_trials.py`.
+
 ## [0.3.0] - 2026-12-25
 
 ### Added
